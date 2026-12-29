@@ -1,5 +1,10 @@
 # Mise en service (dans cet ordre)
 
+**Uniquement sur le projet Supabase « wheelcaller » (référence `wpcvyylroslglcexlffp`), jamais sur un autre
+projet de la même organisation.** Avant l'étape 3 : relever les tables, colonnes et politiques existantes, les comparer
+à la migration, et obtenir l'accord de Simon. La migration remplace les politiques d'accès des anciennes tables
+(copie gardée dans `private.policies_backup`) ; elle n'efface aucune donnée.
+
 1. **Vérifier les payeurs** : dans Stripe, noter les emails qui ont un abonnement actif et leur pack.
 2. **Supabase > Authentication** : « Confirm email » activé, longueur minimale du mot de passe à 8,
    Site URL `https://wheelcaller.com`, et dans Redirect URLs `/app.html` et `/index.html` pour chaque domaine.
