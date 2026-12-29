@@ -5,7 +5,7 @@ const URL_ = Deno.env.get("SUPABASE_URL")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const SECRET = Deno.env.get("COLLECT_SECRET") ?? "";
 const SOURCE = Deno.env.get("LOBBY_API") ?? "https://livecasinodata.com/api/v1";
-const MAX_PAGES = 5; // rattrapage après une coupure : 5 pages de 50 tirages
+const MAX_PAGES = 5; // 50 tirages, puis jusqu'à 4 pages de 500 pour rattraper une coupure (plus d'un jour)
 
 type Table = { id: number; slug: string; last_spin_at: string | null };
 type Spin = { spun_at: string; number: number; multiplier: number | null };
@@ -39,7 +39,7 @@ async function readTable(t: Table): Promise<number> {
   let before = "";
   for (let page = 0; page < MAX_PAGES; page++) {
     const r = await fetch(
-      `${SOURCE}/games/${t.slug}/rounds${before && `?before=${encodeURIComponent(before)}`}`,
+      `${SOURCE}/games/${t.slug}/rounds${before && `?limit=500&before=${encodeURIComponent(before)}`}`,
       { signal: AbortSignal.timeout(10_000) },
     );
     if (!r.ok) throw new Error(`source ${r.status}`);

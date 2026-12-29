@@ -119,7 +119,7 @@ insert into public.roulette_tables (slug, name) values
   ('xxxtreme-lightning-roulette', 'XXXtreme Lightning Roulette'),
   ('immersive-roulette',          'Immersive Roulette'),
   ('auto-roulette',               'Auto Roulette'),
-  ('speed-roulette',              'Speed Roulette'),
+  ('monopoly-roulette',           'MONOPOLY Roulette'),
   ('red-door-roulette',           'Red Door Roulette'),
   ('gold-vault-roulette',         'Gold Vault Roulette'),
   ('fireball-roulette',           'Fireball Roulette');
