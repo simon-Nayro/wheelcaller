@@ -13,7 +13,7 @@ create table if not exists private.policies_backup as
 do $$
 declare t text; pol record;
 begin
-  foreach t in array array['users','subscriptions','promo_codes','affiliate_links','config'] loop
+  foreach t in array array['users','subscriptions','sessions','promo_codes','affiliate_links','config'] loop
     if to_regclass('public.' || t) is null then continue; end if;
     for pol in select policyname from pg_policies where schemaname = 'public' and tablename = t loop
       execute format('drop policy %I on public.%I', pol.policyname, t);
