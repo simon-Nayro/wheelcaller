@@ -649,9 +649,15 @@ async function register(){
   if(btn){ btn.textContent = 'CRÉATION EN COURS...'; btn.disabled = true; }
 
   try {
-    const { user, confirmed, error } = await wcSignUp({ email, password: pwd, prenom, nom, ref });
+    const { user, confirmed, error } = await wcSignUp({ email, password: pwd, prenom, nom, ref, pack: selectedPack });
     if(error){
       showErr('regError', error);
+      if(btn){ btn.textContent='⚜ COMMENCER MAINTENANT'; btn.disabled=false; }
+      return;
+    }
+
+    if(!confirmed){ // l'email doit être validé avant d'entrer ou de payer
+      closeModal('registerModal');
       if(btn){ btn.textContent='⚜ COMMENCER MAINTENANT'; btn.disabled=false; }
       return;
     }
@@ -666,8 +672,6 @@ async function register(){
         const url = wcStripeUrl(selectedPack, user);
         setTimeout(()=>{ window.location.href = url; }, 800);
       }, 600);
-    } else if(!confirmed) {
-      showErr('regError', '✓ Compte créé. Clique sur le lien reçu par email pour le confirmer.');
     } else {
       // Pack FREE → accès direct
       setTimeout(()=>{ window.location.href = 'app.html'; }, 1200);

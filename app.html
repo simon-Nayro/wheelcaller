@@ -1743,6 +1743,14 @@ document.addEventListener('DOMContentLoaded', async ()=>{
   try {
     const p = await wcProfile();
     if(p) enterApp(p);
+    // Pack payant choisi à l'inscription : l'email est validé, on passe au paiement.
+    const pack = new URLSearchParams(location.search).get('pack');
+    if(p && p.pack === 'free' && !p.is_admin && STRIPE_LINKS[pack]){
+      window.history.replaceState({}, '', 'app.html');
+      showToast('Email validé. Redirection vers le paiement...');
+      setTimeout(()=>{ location.href = wcStripeUrl(pack, p); }, 1200);
+      return;
+    }
     checkPaymentSuccess(p);
   } catch(e) { console.error(e); showToast('Connexion au serveur impossible. Recharge la page.'); }
 });
@@ -1766,7 +1774,7 @@ async function doRegister(){
   const { confirmed, error } = await wcSignUp({ email:e, password:pw, prenom:parts[0], nom:parts.slice(1).join(' ') });
   if(error){ showToast(error); return; }
   closeM('registerModal');
-  if(!confirmed){ showToast('✓ Compte créé. Confirme ton email pour te connecter.'); return; }
+  if(!confirmed) return;
   enterApp(await wcProfile());
   setTimeout(()=>openM('onboardingModal'),400);
 }

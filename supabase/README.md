@@ -7,7 +7,9 @@ projet de la même organisation.** Avant l'étape 3 : relever les tables, colonn
 
 1. **Vérifier les payeurs** : dans Stripe, noter les emails qui ont un abonnement actif et leur pack.
 2. **Supabase > Authentication** : « Confirm email » activé, longueur minimale du mot de passe à 8,
-   Site URL `https://wheelcaller.com`, et dans Redirect URLs `/app.html` et `/index.html` pour chaque domaine.
+   Site URL `https://wheelcaller.com`, et dans Redirect URLs `/app.html**` et `/index.html**` pour chaque domaine.
+   « Confirm email » est obligatoire : sans lui, une adresse inventée suffit pour entrer.
+   Email « Confirm signup » : objet « Valide ton email WheelCaller », contenu `templates/confirmation.html`.
    Régler l'envoi des emails par Brevo (SMTP) : l'envoi intégré de Supabase est très limité.
 3. **Base** : lancer `migrations/20261229120000_comptes_securises.sql` dans un nouvel onglet SQL.
    À partir d'ici, l'ancienne version du site ne permet plus de se connecter.

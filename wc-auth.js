@@ -2,6 +2,8 @@
 // La clé ci-dessous est publique par nature : les droits sont vérifiés par la base (RLS).
 const SUPABASE_URL = 'https://wpcvyylroslglcexlffp.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndwY3Z5eWxyb3NsZ2xjZXhsZmZwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgwNzAzNzQsImV4cCI6MjA5MzY0NjM3NH0.mNATozEFUtKC486K0JtPr3KWIkjVRs-2crZcEbZOYhI';
+// Lu avant createClient, qui vide l'adresse.
+const WC_LINK_ERROR = /[#&?]error_code=/.test(location.hash + location.search);
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const STRIPE_LINKS = {
@@ -41,23 +43,68 @@ async function wcProfile(){
 // Renvoie {profile} ou {error: message}.
 async function wcSignIn(email, password){
   const { error } = await sb.auth.signInWithPassword({ email, password });
-  if(error) return { error: wcErr(error) };
+  if(error){
+    if(error.code === 'email_not_confirmed') wcCheckEmail(email);
+    return { error: wcErr(error) };
+  }
   try {
     const profile = await wcProfile();
     return profile ? { profile } : { error: 'Profil introuvable. Contacte le support.' };
   } catch(e) { console.error(e); return { error: wcErr() }; }
 }
 
-// Renvoie {user, confirmed} ou {error: message}.
-async function wcSignUp({ email, password, prenom, nom, ref }){
+// Lien de validation : ramène à l'app, avec le pack choisi à payer ensuite.
+function wcConfirmUrl(pack){
+  return location.origin+'/app.html'+(STRIPE_LINKS[pack] ? '?pack='+pack : '');
+}
+
+// Renvoie {confirmed} ou {error: message}. Sans email validé, pas de session : la fenêtre « vérifie tes emails » s'ouvre.
+async function wcSignUp({ email, password, prenom, nom, ref, pack }){
   if(password.length < 8) return { error: WC_ERR.weak_password };
   const { data, error } = await sb.auth.signUp({ email, password, options:{
-    data:{ prenom, nom, ref: ref||'' }, emailRedirectTo: location.origin+'/app.html' }});
+    data:{ prenom, nom, ref: ref||'' }, emailRedirectTo: wcConfirmUrl(pack) }});
   if(error) return { error: wcErr(error) };
   // Supabase masque l'existence du compte : pas d'identité = email déjà pris.
   if(data.user && data.user.identities && !data.user.identities.length) return { error: WC_ERR.user_already_exists };
+  if(!data.session) wcCheckEmail(email, pack);
   return { user: data.user, confirmed: !!data.session };
 }
+
+function wcModal(title, body){
+  document.getElementById('wcModal')?.remove();
+  const d = document.createElement('div');
+  d.id = 'wcModal';
+  d.className = 'overlay show';
+  d.style.zIndex = 400;
+  d.innerHTML = `<div class="modal"><div class="modal-hdr"><div class="modal-title">${title}</div></div>
+    <div class="modal-body">${body}</div></div>`;
+  document.body.appendChild(d);
+  return d;
+}
+
+function wcCheckEmail(email, pack){
+  const d = wcModal('VÉRIFIE TES EMAILS', `
+    <p style="font-size:14px;line-height:1.6;margin-bottom:10px">Clique sur le lien envoyé à <strong>${esc(email)}</strong> pour activer ton compte.</p>
+    <p style="font-size:12px;line-height:1.6;opacity:.7">Rien reçu ? Regarde dans les spams, ou renvoie l'email.</p>
+    <div id="wcMailMsg" role="status" style="font-size:12px;min-height:18px;padding:8px 0"></div>
+    <button class="btn-submit btn btn-gold" id="wcResend">RENVOYER L'EMAIL</button>
+    <button id="wcMailClose" style="display:block;margin:12px auto 0;background:none;border:0;color:inherit;opacity:.7;font-size:13px;cursor:pointer">Fermer</button>`);
+  d.querySelector('#wcMailClose').onclick = ()=>d.remove();
+  const btn = d.querySelector('#wcResend'), msg = d.querySelector('#wcMailMsg');
+  btn.onclick = async ()=>{
+    btn.disabled = true;
+    const { error } = await sb.auth.resend({ type:'signup', email, options:{ emailRedirectTo: wcConfirmUrl(pack) }});
+    msg.textContent = error ? wcErr(error) : '✓ Email renvoyé.';
+    setTimeout(()=>{ btn.disabled = false; }, error ? 5000 : 60000); // Supabase limite à un envoi par minute
+  };
+}
+
+if(WC_LINK_ERROR) addEventListener('DOMContentLoaded', ()=>{
+  const d = wcModal('LIEN EXPIRÉ', `
+    <p style="font-size:14px;line-height:1.6;margin-bottom:14px">Ce lien n'est plus valable ou a déjà servi. Connecte-toi : si ton email n'est pas encore validé, tu pourras en recevoir un nouveau.</p>
+    <button class="btn-submit btn btn-gold" id="wcLinkOk">OK</button>`);
+  d.querySelector('#wcLinkOk').onclick = ()=>d.remove();
+});
 
 async function wcForgot(email, notify){
   if(!email){ notify("Entre d'abord ton email."); return; }

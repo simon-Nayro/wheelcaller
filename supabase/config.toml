@@ -4,3 +4,14 @@ verify_jwt = true
 # Stripe n'envoie pas de jeton Supabase : la fonction vérifie la signature Stripe.
 [functions.stripe-webhook]
 verify_jwt = false
+
+# Réglages à reproduire dans le projet en ligne (voir README, étape 2).
+[auth]
+minimum_password_length = 8
+
+[auth.email]
+enable_confirmations = true
+
+[auth.email.template.confirmation]
+subject = "Valide ton email WheelCaller"
+content_path = "./supabase/templates/confirmation.html"
