@@ -202,23 +202,8 @@ footer a{color:rgba(212,168,67,.35);text-decoration:none}
 .tb{display:flex;align-items:center;gap:5px;font-size:11px;color:rgba(240,224,192,.35);letter-spacing:.5px}
 </style>
 
-  <!-- ══ SUPABASE ══ -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script>
-    const SUPABASE_URL = 'https://wpcvyylroslglcexlffp.supabase.co';
-    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndwY3Z5eWxyb3NsZ2xjZXhsZmZwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgwNzAzNzQsImV4cCI6MjA5MzY0NjM3NH0.mNATozEFUtKC486K0JtPr3KWIkjVRs-2crZcEbZOYhI';
-    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-  </script>
-
-  <!-- ══ STRIPE PAYMENT LINKS ══ -->
-  <script>
-    const STRIPE_LINKS = {
-      starter: 'https://buy.stripe.com/9B67sM7Hy41qefe8x30ZW00',
-      pro:     'https://buy.stripe.com/fZu28sbXO2Xm4EE4gN0ZW01',
-      elite:   'https://buy.stripe.com/4gMaEY5zqcxWfji00x0ZW02',
-      vip:     'https://buy.stripe.com/14A28s4vmgOc7QQ3cJ0ZW03'
-    };
-  </script>
+  <script src="vendor/supabase-2.121.0.js"></script>
+  <script src="wc-auth.js"></script>
 </head>
 <body>
 
@@ -291,6 +276,7 @@ footer a{color:rgba(212,168,67,.35);text-decoration:none}
         <input type="password" class="fi" id="li-pwd" placeholder="••••••••">
       </div>
       <button class="btn-submit" onclick="login()">⚜ SE CONNECTER</button>
+      <span class="login-link" onclick="wcForgot(document.getElementById('li-email').value.trim(), showToast)">Mot de passe oublié ?</span>
       <span class="login-link" onclick="switchToRegister()">Pas encore de compte ? S'inscrire →</span>
     </div>
   </div>
@@ -654,7 +640,7 @@ async function register(){
   if(!prenom){ showErr('regError', 'Le prénom est requis.'); return; }
   if(!nom)   { showErr('regError', 'Le nom est requis.'); return; }
   if(!email || !email.includes('@')){ showErr('regError', 'Email invalide.'); return; }
-  if(pwd.length < 6){ showErr('regError', 'Mot de passe trop court (6 caractères min).'); return; }
+  if(pwd.length < 8){ showErr('regError', 'Mot de passe trop court (8 caractères min).'); return; }
 
   // Capture ref affilié
   const ref = new URLSearchParams(window.location.search).get('ref') || '';
@@ -663,27 +649,12 @@ async function register(){
   if(btn){ btn.textContent = 'CRÉATION EN COURS...'; btn.disabled = true; }
 
   try {
-    // Vérifier si email déjà utilisé
-    const { data: existing } = await sb.from('users').select('id').eq('email', email).single();
-    if(existing){
-      // Show specific message with direct login button
-      const errEl = document.getElementById('regError');
-      errEl.innerHTML = `Tu as déjà un compte avec cet email. <span onclick="switchToLogin()" style="color:var(--gold2);cursor:pointer;text-decoration:underline;font-weight:600">Se connecter →</span>`;
-      errEl.classList.add('show');
-      if(btn){btn.textContent='⚜ COMMENCER MAINTENANT';btn.disabled=false;}
+    const { user, confirmed, error } = await wcSignUp({ email, password: pwd, prenom, nom, ref });
+    if(error){
+      showErr('regError', error);
+      if(btn){ btn.textContent='⚜ COMMENCER MAINTENANT'; btn.disabled=false; }
       return;
     }
-
-    // Insérer dans Supabase
-    const { error } = await sb.from('users').insert({
-      email, prenom, nom, pwd_hash: pwd,
-      pack: selectedPack, ref: ref || null
-    });
-    if(error) throw error;
-
-    // Sauvegarder aussi en local pour la session
-    localStorage.setItem('wc_user', JSON.stringify({ prenom, nom, email, pwd, pack: selectedPack, createdAt: new Date().toISOString() }));
-    localStorage.setItem('wc_pack', selectedPack);
 
     if(btn){ btn.textContent = '✓ COMPTE CRÉÉ...'; btn.style.background = 'linear-gradient(135deg,#0a3a1a,#1a9944,#0a3a1a)'; }
     showToast('✓ Bienvenue '+prenom+' !');
@@ -692,9 +663,11 @@ async function register(){
     if(selectedPack !== 'free' && STRIPE_LINKS && STRIPE_LINKS[selectedPack]){
       setTimeout(()=>{
         showToast('Redirection vers le paiement sécurisé...');
-        const url = STRIPE_LINKS[selectedPack] + '?prefilled_email='+encodeURIComponent(email);
+        const url = wcStripeUrl(selectedPack, user);
         setTimeout(()=>{ window.location.href = url; }, 800);
       }, 600);
+    } else if(!confirmed) {
+      showErr('regError', '✓ Compte créé. Clique sur le lien reçu par email pour le confirmer.');
     } else {
       // Pack FREE → accès direct
       setTimeout(()=>{ window.location.href = 'app.html'; }, 1200);
@@ -714,39 +687,9 @@ async function login(){
 
   if(!email || !pwd){ showErr('loginError', 'Remplis tous les champs.'); return; }
 
-  // Admin bypass
-  if(email === 'sdb.consulting.pro@gmail.com'){
-    localStorage.setItem('wc_user', JSON.stringify({prenom:'Simon',nom:'Dubreil',email,pwd,pack:'vip',isAdmin:true,createdAt:new Date().toISOString()}));
-    window.location.href = 'app.html'; return;
-  }
-
-  try {
-    // Vérifier dans Supabase
-    const { data: users, error } = await sb.from('users').select('*').eq('email', email);
-
-    if(error){ console.error('Supabase error:', error); showErr('loginError', 'Erreur serveur. Réessaie.'); return; }
-    if(!users || users.length === 0){ showErr('loginError', "Email introuvable. Crée un compte d'abord."); return; }
-
-    const u = users[0];
-    if(u.pwd_hash !== pwd){
-      showErr('loginError', 'Mot de passe incorrect.'); return;
-    }
-
-    // Mettre à jour last_login
-    await sb.from('users').update({ last_login: new Date().toISOString() }).eq('email', email);
-
-    // Sauvegarder session locale
-    localStorage.setItem('wc_user', JSON.stringify({
-      prenom: u.prenom, nom: u.nom, email: u.email,
-      pwd: u.pwd_hash, pack: u.pack, createdAt: u.created_at
-    }));
-    localStorage.setItem('wc_pack', u.pack);
-    window.location.href = 'app.html';
-
-  } catch(e) {
-    console.error(e);
-    showErr('loginError', 'Erreur de connexion. Réessaie.');
-  }
+  const { error } = await wcSignIn(email, pwd);
+  if(error){ showErr('loginError', error); return; }
+  window.location.href = 'app.html';
 }
 
 function showErr(id, msg){
@@ -754,12 +697,6 @@ function showErr(id, msg){
   el.textContent = msg;
   el.classList.add('show');
 }
-
-// ══ AUTO-CHECK IF ALREADY LOGGED IN ══
-window.addEventListener('load', () => {
-  const user = localStorage.getItem('wc_user');
-  // Don't auto-redirect — let them see the landing page
-});
 
 // Enter key support
 document.addEventListener('keydown', e => {

@@ -1,0 +1,6 @@
+[functions.read-wheel]
+verify_jwt = true
+
+# Stripe n'envoie pas de jeton Supabase : la fonction vérifie la signature Stripe.
+[functions.stripe-webhook]
+verify_jwt = false
