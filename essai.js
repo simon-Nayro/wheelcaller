@@ -47,7 +47,7 @@ const F={
     if(!d.majeur) return {erreur:'majeur'};
     if(c&&(c.confirme||c.mdp!==d.password)) return {erreur:'compte_existe'};
     if(c&&c.statut!=='inscrit') return {confirmer:true};
-    if(d.action==='commencer'){ if(!c) nouveau(email,d.password,false,{relance:!!d.relance}); return {ok:true}; }
+    if(d.action==='commencer'){ if(!c) nouveau(email,d.password,false,{relance:!!d.relance,stats:!!document.getElementById('sta')?.checked}); return {ok:true}; }
     if(d.code&&F.inscription({action:'code',code:d.code}).erreur) return {erreur:'code_invalide'};
     return carte(c||nouveau(email,d.password,false,{}),d.pack,d.code);
   },
@@ -126,6 +126,9 @@ addEventListener('DOMContentLoaded',()=>{
   const css=document.createElement('style');
   css.textContent=`.wcess{position:fixed;left:0;top:45%;z-index:99;font:15px/1.35 Barlow,Arial,sans-serif;color:#16241b}.wcess summary{list-style:none;cursor:pointer;background:#f3ead6;padding:10px 3px;border-radius:0 6px 6px 0;writing-mode:vertical-rl;font-size:12px;font-weight:700;width:max-content}.wcess summary::-webkit-details-marker{display:none}.wcess>div{position:absolute;left:28px;top:0;width:260px;background:#f3ead6;border-radius:8px;padding:12px 14px;box-shadow:0 10px 30px #000a}.wcess p{margin:4px 0 10px}.wcess select,.wcess button{display:block;width:100%;margin-top:4px;padding:8px;font:inherit;color:#16241b;background:#fff;border:1px solid #16241b;border-radius:6px}`;
   document.head.append(css); d.className='wcess'; document.body.append(d);
+  // Accord pour les statistiques : montré ici seulement, aucun tirage n'est collecté.
+  document.querySelectorAll('[data-stats]').forEach(x=>x.hidden=false);
+  const st=document.getElementById('stm');if(st){st.checked=!!moi()?.stats;st.onchange=()=>{const c=moi();if(!c)return;c.stats=st.checked;garde();st.closest('dialog').querySelector('.cm').textContent=st.checked?'C\'est noté, merci.':'C\'est noté : tes tirages ne seront pas collectés.';};}
   const m=d.querySelector('[data-m]'), a=()=>D.comptes.filter(c=>!c.confirme&&c.statut!=='inscrit').pop();
   d.ontoggle=()=>{D=lit(CLE)||D;m.hidden=!a();};
   // Aucun vrai email ne part : à l'étape « Confirme ton email », le panneau s'ouvre seul avec le bouton qui remplace le lien.
