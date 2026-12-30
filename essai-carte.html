@@ -5,9 +5,9 @@
 <script src="essai.js"></script><script>
 const E=window.WC_ESSAI,q=new URLSearchParams(location.search);if(!E)location.replace('index.html');
 const c=E.donnees().comptes.find(x=>x.id===q.get('u'));if(!c)location.replace('index.html');
-const p=q.get('carte')?null:E.tarif(q.get('pack')),eur=x=>(x/100).toFixed(2).replace('.',',')+' €';
-t.textContent=p?`Ici s'ouvrira la vraie page de paiement sécurisée. ${c.essai_utilise?eur(p.prix)+" aujourd'hui":'0 € aujourd\'hui, puis '+eur(p.premier_mois)+' dans 7 jours'}, formule ${p.nom}.`:'Ici s\'ouvrira la vraie page pour changer de carte.';
+const jours=+q.get('j')||7,p=q.get('carte')?null:E.tarif(q.get('pack')),eur=x=>(x/100).toFixed(2).replace('.',',')+' €';
+t.textContent=p?`Ici s'ouvrira la vraie page de paiement sécurisée. ${c.essai_utilise?eur(p.prix)+" aujourd'hui":'0 € aujourd\'hui, puis '+eur(p.premier_mois)+' dans '+jours+' jours'}, formule ${p.nom}.`:'Ici s\'ouvrira la vraie page pour changer de carte.';
 o.onclick=()=>{if(!p){if(c.statut==='impaye')Object.assign(c,{statut:'abonne',prochain_paiement:E.iso(30)});c.carte_fin='1881';E.garde();return location.href='app.html'}
-Object.assign(c,{pack:p.pack,carte_fin:'4242',annule:false,acces_fin:null,code_promo:q.get('code')},c.essai_utilise?{statut:'abonne',prochain_paiement:E.iso(30),prochain_montant:p.prix}:{statut:'essai',essai_utilise:true,essai_fin:E.iso(7),prochain_paiement:E.iso(7),prochain_montant:p.premier_mois});E.garde();location.href='index.html?inscription=ok'};
+Object.assign(c,{pack:p.pack,carte_fin:'4242',annule:false,acces_fin:null,code_promo:q.get('code')},c.essai_utilise?{statut:'abonne',prochain_paiement:E.iso(30),prochain_montant:p.prix}:{statut:'essai',essai_utilise:true,essai_fin:E.iso(jours),prochain_paiement:E.iso(jours),prochain_montant:p.premier_mois});E.garde();location.href='index.html?inscription=ok'};
 n.onclick=()=>location.href=p?'index.html?inscription=annulee':'app.html';
 </script></body></html>

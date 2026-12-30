@@ -31,24 +31,29 @@ const acces=c=>c.is_admin||['essai','abonne','offert'].includes(c.statut)||c.sta
 const vue=c=>{ const {mdp,confirme,...r}=c; return {...r,acces:acces(c),niveau:c.is_admin||c.statut==='essai'?'elite':acces(c)?c.pack:null}; };
 const factures=c=>c.statut==='inscrit'||c.statut==='essai'||!c.pack?[]:[{id:'f2',montant:tarif(c.pack).prix,j:-10},{id:'f1',montant:tarif(c.pack).premier_mois,j:-40}].map(f=>({id:f.id+c.id,user_id:c.id,pack:c.pack,montant:f.montant,rembourse:0,statut:'paye',le:iso(f.j),facture:null}));
 const err=code=>({data:{session:null},error:{code}}), ok=data=>({data,error:null}), non=erreur=>ok({erreur});
-const carte=(c,pack,code)=>{ const q=new URLSearchParams({u:c.id,pack}); if(code)q.set('code',code); return {url:'essai-carte.html?'+q}; };
+const carte=(c,pack,code,j=7)=>{ const q=new URLSearchParams({u:c.id,pack,j}); if(code)q.set('code',code); return {url:'essai-carte.html?'+q}; };
 
 const F={
   inscription(d){
     if(d.action==='code'){ const p=D.codes.find(x=>x.active&&x.mois&&x.code===String(d.code).trim().toUpperCase()); return p?{code:p.code,reduction:p.discount,mois:p.mois}:{erreur:'code_invalide'}; }
     const email=String(d.email||'').trim().toLowerCase(), c=parEmail(email);
     if(d.action==='changer_email'){ if(!c||c.mdp!==d.password) return {erreur:'identifiants'}; if(parEmail(d.nouvel_email)) return {erreur:'compte_existe'}; c.email=d.nouvel_email.trim().toLowerCase(); garde(); return {ok:true}; }
+    const jeton=/^a{64}$/.test(d.jeton||'')&&D.comptes.filter(x=>x.statut==='inscrit').pop();
+    if(d.action==='reprise') return jeton?{email:jeton.email,pack:'pro',essai_jours:30,offre_fin:iso(.5),...(jeton.confirme?{connecter:true}:{})}:{erreur:'lien_expire'};
+    if(d.action==='stop_relances') return {ok:true};
+    if(d.action==='reprendre'){ if(!jeton) return {erreur:'lien_expire'}; if(String(d.password||'').length<8) return {erreur:'mot_de_passe_court'}; jeton.mdp=d.password; garde(); return carte(jeton,d.pack,d.code,30); }
     if(!/^\S+@\S+\.\S+$/.test(email)) return {erreur:'email_invalide'};
     if(String(d.password||'').length<8) return {erreur:'mot_de_passe_court'};
     if(!d.majeur) return {erreur:'majeur'};
     if(c&&(c.confirme||c.mdp!==d.password)) return {erreur:'compte_existe'};
     if(c&&c.statut!=='inscrit') return {confirmer:true};
+    if(d.action==='commencer'){ if(!c) nouveau(email,d.password,false,{relance:!!d.relance}); return {ok:true}; }
     if(d.code&&F.inscription({action:'code',code:d.code}).erreur) return {erreur:'code_invalide'};
     return carte(c||nouveau(email,d.password,false,{}),d.pack,d.code);
   },
   abonnement(d){
     const c=moi(); if(!c) return {erreur:'connexion'};
-    if(d.action==='demarrer') return carte(c,d.pack,d.code);
+    if(d.action==='demarrer') return carte(c,d.pack,d.code,d.jeton?30:7);
     if(d.action==='carte') return {url:'essai-carte.html?u='+c.id+'&carte=1'};
     if(!['essai','abonne','pause','impaye'].includes(c.statut)) return {erreur:'pas_abonne'};
     const commence=c.statut==='pause'&&Date.now()>=Date.parse(c.pause_debut);
