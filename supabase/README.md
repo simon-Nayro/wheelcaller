@@ -21,11 +21,15 @@ Dans `wc-auth.js` : `wcInscription`, `wcCodePromo`, `wcChangerEmail`, `wcRenvoye
 | `annule`, `acces_fin` | annulé, et date de fermeture |
 | `pause_debut`, `pause_fin` | dates de la pause |
 | `code_promo`, `carte_fin`, `is_admin`, `email` | |
+| `langue` | `fr` ou `en` : langue des emails, de la page de carte et des factures |
 
 `wcAbonnement(action, {…})` : `demarrer` {pack, code} et `carte` renvoient `{url}` ; `changer` {pack}, `annuler`,
 `reprendre`, `pause`, `arreter_pause` renvoient `{ok}` (relire ensuite `wcCompte()`). `arreter_pause` pendant une pause
 commencée fait payer un nouveau mois tout de suite : le dire avant de confirmer.
 Retour de la page de carte : `index.html?inscription=ok` ou `?inscription=annulee`.
+
+Langue : ajouter `langue` (`fr` ou `en`) à n'importe quel appel de `inscription` ou `abonnement` ; elle est gardée sur le compte. Absente : rien ne change
+(français au départ). Changement de langue par un joueur connecté : `wcAbonnement('langue', {langue})`. `wcReprise` renvoie aussi `langue`.
 
 Inscription : étape 1 `wcCommencer({email, password, majeur, relance})`, étape 2 `wcInscription({email, password, majeur, pack, code})`.
 Rien à afficher pour la relance (décision de Simon, 30/12/2026) : ne pas envoyer `relance`. Le n° 1, purement pratique, part tout seul, une fois.
@@ -68,7 +72,7 @@ Admin (`is_admin` obligatoire) :
    `charge.refunded`, `customer.updated`.
 5. **Supabase > Authentication** : « Confirm email » activé, mot de passe de 8 caractères minimum, Site URL
    `https://wheelcaller.com`, Redirect URLs `/app.html**` et `/index.html**` pour chaque domaine, envoi par Brevo (SMTP),
-   email « Confirm signup » = `templates/confirmation.html` (objet dans `config.toml`).
+   emails « Confirm signup », « Reset password » et « Change email address » = `templates/` (objets dans `config.toml`), en français et en anglais.
 6. **Rappels et relances** : `manuel/3_rappels.sql`. Les relances restent éteintes jusqu'à l'accord de Simon sur les textes
    (`update public.relances set actif = true where numero = 1`). Vérifier avant qu'une désinscription faite par le bouton de Brevo ne bloque pas
    l'email de confirmation ni le rappel avant paiement. À décider : combien de temps garder un compte jamais terminé.

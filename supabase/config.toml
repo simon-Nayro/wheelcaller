@@ -23,5 +23,13 @@ minimum_password_length = 8
 enable_confirmations = true
 
 [auth.email.template.confirmation]
-subject = "Bienvenue sur WheelCaller, confirme ton email"
+subject = "{{ if eq (printf \"%v\" .Data.langue) \"en\" }}Welcome to WheelCaller, confirm your email{{ else }}Bienvenue sur WheelCaller, confirme ton email{{ end }}"
 content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "{{ if eq (printf \"%v\" .Data.langue) \"en\" }}Choose a new WheelCaller password{{ else }}Choisis un nouveau mot de passe WheelCaller{{ end }}"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.email_change]
+subject = "{{ if eq (printf \"%v\" .Data.langue) \"en\" }}Confirm your new WheelCaller address{{ else }}Confirme ta nouvelle adresse WheelCaller{{ end }}"
+content_path = "./supabase/templates/email_change.html"

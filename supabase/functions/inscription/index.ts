@@ -1,5 +1,5 @@
 // Inscription : compte, puis formule et carte. L'email de confirmation part après la carte (stripe-webhook).
-import { empreinte, ESSAI_JOURS, lienRelance, type Obj, paiement, profil, Refus, rpc, sb, service, SITES, site, stripe, tarif, VIVANT } from "../_shared/commun.ts";
+import { empreinte, ESSAI_JOURS, lienRelance, noteLangue, type Obj, paiement, profil, Refus, rpc, sb, service, SITES, site, stripe, tarif, VIVANT } from "../_shared/commun.ts";
 
 const EMAIL = /^[^\s@,()"<>]+@[^\s@,()"<>]+\.[^\s@,()"<>]+$/;
 
@@ -41,7 +41,7 @@ export const handler = service(async (req, c: Obj) => {
     const l = await lienRelance(c.jeton);
     if (!l) throw new Refus("lien_expire");
     // prix_reduit : premier mois payé à prix réduit, sauf avec le mois offert.
-    const vue = { email: l.email, pack: l.pack, essai_jours: l.essai_jours, offre_fin: l.offre_fin, prix_reduit: l.essai_jours <= ESSAI_JOURS };
+    const vue = { email: l.email, langue: l.langue, pack: l.pack, essai_jours: l.essai_jours, offre_fin: l.offre_fin, prix_reduit: l.essai_jours <= ESSAI_JOURS };
     if (l.confirme) return { connecter: true, ...vue };
     if (c.action === "reprise") return vue;
 
@@ -52,7 +52,9 @@ export const handler = service(async (req, c: Obj) => {
     if (r.status === 422) throw new Refus("mot_de_passe_court");
     if (!r.ok) throw new Error(`reprendre ${r.status}`);
     await rpc("relance_suivi", { p_user: l.user, p_accord: null, p_pack: t.pack });
-    return { url: await paiement((await profil(`id=eq.${l.user}`))!, t.pack, c.code, site(req), l.essai_jours) };
+    const p = (await profil(`id=eq.${l.user}`))!;
+    await noteLangue(p, c.langue);
+    return { url: await paiement(p, t.pack, c.code, site(req), l.essai_jours) };
   }
 
   const email = String(c.email ?? "").trim().toLowerCase(), password = String(c.password ?? "");
@@ -69,6 +71,7 @@ export const handler = service(async (req, c: Obj) => {
     if (r.status === 422) throw new Refus("compte_existe");
     if (!r.ok) throw new Error(`changer_email ${r.status}`);
     if (p.stripe_customer_id) await stripe("POST", `customers/${p.stripe_customer_id}`, { email: nouvel });
+    await noteLangue(p, c.langue);
     await renvoie(nouvel);
     return { ok: true };
   }
@@ -87,6 +90,7 @@ export const handler = service(async (req, c: Obj) => {
   }
   const p = await profil(`email=eq.${encodeURIComponent(email)}`);
   if (!p) throw new Error("profil absent");
+  await noteLangue(p, c.langue);
   if (VIVANT.includes(p.statut)) {
     await renvoie(email);
     return { confirmer: true };

@@ -1,6 +1,6 @@
 // « Mon abonnement » : démarrer, changer de formule, annuler, pause d'un mois, carte.
 import {
-  abonnementStripe, couponPremierMois, ErreurStripe, lienRelance, lire, type Obj, paiement, prix, profil, Refus, SB,
+  abonnementStripe, couponPremierMois, ErreurStripe, langueDe, lienRelance, lire, noteLangue, type Obj, paiement, prix, profil, Refus, SB,
   service, site, stripe, synchronise, tarif, VIVANT,
 } from "../_shared/commun.ts";
 
@@ -23,6 +23,8 @@ export const handler = service(async (req, c: Obj) => {
   const p = await profil(`id=eq.${(await r.json()).id}`);
   if (!p) throw new Refus("connexion");
 
+  await noteLangue(p, c.langue);
+  if (c.action === "langue") return { ok: true }; // le joueur a changé la langue du site
   if (c.action === "demarrer") {
     const lien = await lienRelance(c.jeton);
     return { url: await paiement(p, c.pack, c.code, site(req), lien?.user === p.id ? lien?.essai_jours : undefined) };
@@ -47,7 +49,7 @@ export const handler = service(async (req, c: Obj) => {
       if (t.pack === (a.pack_suivant ?? a.pack)) throw new Refus("meme_formule");
       const base = { "items[0][id]": a._article, "items[0][price]": await prix(t), proration_behavior: "none" };
       if (a.statut === "essai") {
-        await modifie({ ...base, ...SANS_ATTENTE, ...(s.metadata.wc_prix_reduit && t.premier_mois ? { "discounts[0][coupon]": await couponPremierMois(t), "metadata[wc_remise]": 1 } : {}) });
+        await modifie({ ...base, ...SANS_ATTENTE, ...(s.metadata.wc_prix_reduit && t.premier_mois ? { "discounts[0][coupon]": await couponPremierMois(t, langueDe(p)), "metadata[wc_remise]": 1 } : {}) });
       } else if (t.pack === a.pack) {
         await modifie({ ...base, ...SANS_ATTENTE }); // il revient à sa formule actuelle
       } else {
@@ -92,7 +94,7 @@ export const handler = service(async (req, c: Obj) => {
       }
       return {
         url: (await stripe("POST", "billing_portal/sessions", {
-          customer: p.stripe_customer_id, return_url: `${site(req)}/app.html`, "flow_data[type]": "payment_method_update",
+          customer: p.stripe_customer_id, locale: langueDe(p), return_url: `${site(req)}/app.html`, "flow_data[type]": "payment_method_update",
         })).url,
       };
     }

@@ -82,6 +82,21 @@ export async function lienRelance(jeton: unknown): Promise<Obj | null> {
   return jeton ? await rpc("relance_lien", { p_empreinte: await empreinte(jeton) }) : null;
 }
 
+// --- Langue ---------------------------------------------------------------------
+export type Langue = "fr" | "en";
+export const langueDe = (p?: Obj | null): Langue => p?.langue === "en" ? "en" : "fr";
+export const euros = (c: number, l: Langue) => l === "en" ? `€${(c / 100).toFixed(2)}` : (c / 100).toFixed(2).replace(".", ",") + " €";
+export const jour = (d: string | number, l: Langue) =>
+  new Date(d).toLocaleDateString(l === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
+
+// Champ « langue » envoyé par le site. Absent ou inconnu : la langue du compte ne change pas (français au départ).
+export async function noteLangue(p: Obj, langue: unknown) {
+  if ((langue !== "fr" && langue !== "en") || langue === p.langue) return;
+  await rpc("langue_compte", { p_user: p.id, p_langue: langue });
+  p.langue = langue;
+  if (p.stripe_customer_id) await stripe("POST", `customers/${p.stripe_customer_id}`, { "preferred_locales[0]": langue });
+}
+
 // --- Stripe -------------------------------------------------------------------
 export class ErreurStripe extends Error {
   constructor(public status: number, public code: string, public type: string) {
@@ -129,26 +144,25 @@ async function coupon(id: string, p: Record<string, unknown>) {
   return id;
 }
 
-export function couponPremierMois(t: Obj) {
+// Le nom d'une réduction est écrit sur la facture : une réduction par langue.
+export function couponPremierMois(t: Obj, l: Langue) {
   const moins = t.prix - t.premier_mois;
-  return coupon(`wc_premier_mois_${t.pack}_${moins}`, {
-    amount_off: moins, currency: "eur", duration: "once", name: "Premier mois",
+  return coupon(`wc_premier_mois_${t.pack}_${moins}${l === "en" ? "_en" : ""}`, {
+    amount_off: moins, currency: "eur", duration: "once", name: l === "en" ? "First month" : "Premier mois",
   });
 }
 
-export function couponPromo(reduction: number, mois: number) {
-  return coupon(`wc_promo_${reduction}_${mois}`, {
-    percent_off: reduction, name: `Code promo ${reduction} %`,
+export function couponPromo(reduction: number, mois: number, l: Langue) {
+  return coupon(`wc_promo_${reduction}_${mois}${l === "en" ? "_en" : ""}`, {
+    percent_off: reduction, name: l === "en" ? `Promo code ${reduction}%` : `Code promo ${reduction} %`,
     ...(mois === 1 ? { duration: "once" } : { duration: "repeating", duration_in_months: mois }),
   });
 }
 
-const euros = (c: number) => (c / 100).toFixed(2).replace(".", ",") + " €";
-
 // Page de paiement Stripe. Essai une seule fois par compte ; ensuite le premier mois est payé tout de suite.
 export async function paiement(p: Obj, pack: unknown, code: unknown, retour: string, jours = ESSAI_JOURS): Promise<string> {
   if (VIVANT.includes(p.statut)) throw new Refus("deja_abonne");
-  const t = await tarif(pack);
+  const t = await tarif(pack), l = langueDe(p);
   const essai = !p.essai_utilise;
   // Un seul cadeau à la fois (Simon, 30/12/2026) : avec le mois offert, ni premier mois réduit ni code promo.
   const offre = essai && jours > ESSAI_JOURS;
@@ -161,7 +175,7 @@ export async function paiement(p: Obj, pack: unknown, code: unknown, retour: str
 
   let client = p.stripe_customer_id;
   if (!client) {
-    client = (await stripe("POST", "customers", { email: p.email, "metadata[wc_user]": p.id }, `client-${p.id}`)).id;
+    client = (await stripe("POST", "customers", { email: p.email, "metadata[wc_user]": p.id, "preferred_locales[0]": l }, `client-${p.id}`)).id;
     const r = await sb(`/rest/v1/profiles?id=eq.${p.id}`, "PATCH", { stripe_customer_id: client });
     if (!r.ok) throw new Error(`client ${r.status}`);
   }
@@ -173,7 +187,7 @@ export async function paiement(p: Obj, pack: unknown, code: unknown, retour: str
   const m = "subscription_data[metadata]";
   const remise = essai && !offre && t.premier_mois;
   const s = await stripe("POST", "checkout/sessions", {
-    mode: "subscription", customer: client, client_reference_id: p.id, locale: "fr",
+    mode: "subscription", customer: client, client_reference_id: p.id, locale: l,
     "payment_method_types[0]": "card", payment_method_collection: "always",
     "line_items[0][price]": await prix(t), "line_items[0][quantity]": 1,
     [`${m}[wc_user]`]: p.id,
@@ -183,10 +197,13 @@ export async function paiement(p: Obj, pack: unknown, code: unknown, retour: str
     ...(offre ? { expires_at: Math.floor(Date.now() / 1000) + 1860 } : {}),
     ...(promo ? { [`${m}[wc_promo]`]: promo.code, [`${m}[wc_promo_reduction]`]: promo.reduction, [`${m}[wc_promo_mois]`]: promo.mois } : {}),
     // Pendant l'essai, les réductions sont posées par stripe-webhook (sinon la facture à 0 € les consommerait).
-    ...(promo && !essai ? { "discounts[0][coupon]": await couponPromo(promo.reduction, promo.mois), [`${m}[wc_promo_ok]`]: 1 } : {}),
+    ...(promo && !essai ? { "discounts[0][coupon]": await couponPromo(promo.reduction, promo.mois, l), [`${m}[wc_promo_ok]`]: 1 } : {}),
     ...(remise ? {
-      "custom_text[submit][message]": `Premier mois à ${euros(t.premier_mois)} au lieu de ${euros(t.prix)}` +
-        (promo ? `, puis ${promo.reduction} % de réduction pendant ${promo.mois} mois.` : "."),
+      "custom_text[submit][message]": l === "en"
+        ? `First month at ${euros(t.premier_mois, l)} instead of ${euros(t.prix, l)}` +
+          (promo ? `, then ${promo.reduction}% off for ${promo.mois} month${promo.mois > 1 ? "s" : ""}.` : ".")
+        : `Premier mois à ${euros(t.premier_mois, l)} au lieu de ${euros(t.prix, l)}` +
+          (promo ? `, puis ${promo.reduction} % de réduction pendant ${promo.mois} mois.` : "."),
     } : {}),
     success_url: `${retour}/index.html?inscription=ok`,
     cancel_url: `${retour}/index.html?inscription=annulee`,

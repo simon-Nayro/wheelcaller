@@ -1,5 +1,5 @@
 // Seul endroit qui ouvre ou ferme un accès payant, après vérification de la signature Stripe.
-import { couponPremierMois, couponPromo, type Obj, rpc, sb, SITES, stripe, synchronise, tarif } from "../_shared/commun.ts";
+import { couponPremierMois, couponPromo, euros, jour, langueDe, type Obj, profil, rpc, sb, SITES, stripe, synchronise, tarif } from "../_shared/commun.ts";
 
 export async function validSignature(body: string, header: string, secret: string, now = Date.now() / 1000) {
   const parts = header.split(",").map((p) => p.trim().split("="));
@@ -15,21 +15,18 @@ export async function validSignature(body: string, header: string, secret: strin
   return false;
 }
 
-const jour = (s: number) => new Date(s * 1000).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
-const euros = (c: number) => (c / 100).toFixed(2).replace(".", ",") + " €";
-
 // Email de confirmation et de bienvenue, envoyé seulement une fois la carte enregistrée.
 async function bienvenue(user: string, s: Obj, pack: string) {
   const r = await sb(`/auth/v1/admin/users/${user}`);
   if (!r.ok) throw new Error(`utilisateur ${r.status}`);
   const u = await r.json();
   if (u.email_confirmed_at) return;
-  const t = await tarif(pack);
+  const t = await tarif(pack), l = langueDe(await profil(`id=eq.${user}`));
   const essai = s.status === "trialing";
   const m = await sb(`/auth/v1/admin/users/${user}`, "PUT", {
     user_metadata: {
-      wc_formule: t.nom, wc_essai_fin: essai ? jour(s.trial_end) : "",
-      wc_premier: euros(essai && s.metadata.wc_prix_reduit && t.premier_mois ? t.premier_mois : t.prix), wc_prix: euros(t.prix),
+      wc_formule: t.nom, wc_essai_fin: essai ? jour(s.trial_end * 1000, l) : "",
+      wc_premier: euros(essai && s.metadata.wc_prix_reduit && t.premier_mois ? t.premier_mois : t.prix, l), wc_prix: euros(t.prix, l),
     },
   });
   if (!m.ok) throw new Error(`données email ${m.status}`);
@@ -70,7 +67,7 @@ async function traite(type: string, o: Obj, avant: Obj) {
     if (s.status === "trialing" && m.wc_prix_reduit && !m.wc_remise) {
       const t = await tarif(a.pack);
       if (t.premier_mois) {
-        await stripe("POST", `subscriptions/${id}`, { "discounts[0][coupon]": await couponPremierMois(t), "metadata[wc_remise]": 1 }, `remise-${id}`);
+        await stripe("POST", `subscriptions/${id}`, { "discounts[0][coupon]": await couponPremierMois(t, langueDe(await profil(`id=eq.${user}`))), "metadata[wc_remise]": 1 }, `remise-${id}`);
         await synchronise(id);
       }
     }
@@ -86,7 +83,7 @@ async function traite(type: string, o: Obj, avant: Obj) {
     } });
     // Le code promo commence après le premier mois à prix réduit.
     if (paye && m.wc_promo && !m.wc_promo_ok) {
-      const c = await couponPromo(Number(m.wc_promo_reduction), Number(m.wc_promo_mois));
+      const c = await couponPromo(Number(m.wc_promo_reduction), Number(m.wc_promo_mois), langueDe(await profil(`id=eq.${user}`)));
       await stripe("POST", `subscriptions/${id}`, { "discounts[0][coupon]": c, "metadata[wc_promo_ok]": 1 }, `promo-${id}`);
       await synchronise(id);
     }
