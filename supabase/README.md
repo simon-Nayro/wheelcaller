@@ -50,6 +50,8 @@ Admin (`is_admin` obligatoire) :
 - `sb.rpc('admin_revenus')` : `encaisse_ce_mois`, `prevu_mois_prochain`, `essais_finis`, `essais_convertis`, `formules[]`, `mois[]`.
 - `promo_codes` : `code`, `discount` (1 à 90 %), `mois` (1 ou 3), `limit_uses`, `uses`, `active`, `partenaire_id`.
   Un code sans `mois` ne marche pas : c'est le cas des anciens.
+- `sb.rpc('admin_tirages', {p_essai})` : tirages relevés, comptés par table (`tirages`, `numeros` de 0 à 36, `creneaux` par jour et heure, `jours`, `services` = passages de croupier,
+  `plus_longue`, `multis`). `WCAnalyse.table(ligne)` (`analyse.js`) en tire le verdict. `p_essai: true` : relevés faits depuis une adresse de test.
 - `partenaires` : `nom`, `slug`, `type` (`part` ou `fixe`), `paliers` (`[{"des":1,"taux":20},…]`), `duree_mois`, `montant`, `actif`.
   `sb.rpc('admin_partenaires', {p_mois})` y ajoute `inscrits`, `amenes` (ont payé au moins un mois), `abonnes`, `taux`, `a_payer`, `versement`.
   Un changement de taux vaut pour les paiements suivants, jamais pour les passés. Noter un mois payé :

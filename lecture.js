@@ -345,8 +345,116 @@ class Suivi{
   }
 }
 
+// --- Multiplicateurs du tour, sur les tables Lightning : des cartes en bas à gauche, un numéro et sa valeur dessous (« 27 », « 50x »).
+// Taches plus claires que le seuil, dans un cadre de l'image.
+function taches(img,X0,Y0,X1,Y1,seuil,hmin,hmax){
+  const {width:W,data:D}=img, w=X1-X0, h=Y1-Y0, vu=new Uint8Array(w*h), pile=new Int32Array(w*h), L=[];
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const q=((y+Y0)*W+x+X0)*4; if(Math.max(D[q],D[q+1],D[q+2])>seuil) vu[y*w+x]=1; }
+  for(let i=0;i<w*h;i++) if(vu[i]===1){
+    let n=0,x0=w,x1=0,y0=h,y1=0; pile[n++]=i; vu[i]=2;
+    while(n){ const k=pile[--n],x=k%w,y=(k-x)/w;
+      if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y;
+      for(let dy=-1;dy<2;dy++) for(let dx=-1;dx<2;dx++){ const a=x+dx,b=y+dy; if(a>=0&&b>=0&&a<w&&b<h&&vu[b*w+a]===1){ vu[b*w+a]=2; pile[n++]=b*w+a; } } }
+    const t={x0:x0+X0,x1:x1+X0+1,y0:y0+Y0,y1:y1+Y0+1}; t.h=t.y1-t.y0; t.w=t.x1-t.x0; if(t.h>=hmin&&t.h<=hmax&&t.w<=t.h*3.6) L.push(t);
+  }
+  return L.sort((a,b)=>a.x0-b.x0);
+}
+const boite=T=>{ const b={x0:Math.min(...T.map(t=>t.x0)),x1:Math.max(...T.map(t=>t.x1)),y0:Math.min(...T.map(t=>t.y0)),y1:Math.max(...T.map(t=>t.y1))}; b.h=b.y1-b.y0; b.w=b.x1-b.x0; b.cx=(b.x0+b.x1)/2; return b; };
+// Chances de chaque nombre pour un morceau de texte clair sur fond sombre, en moyenne sur plusieurs cadrages.
+function chances(img,b){
+  const {width:W,height:H1,data:D}=img, m=Math.ceil(b.h*.15)+1, X=Math.max(0,b.x0-m), Y=Math.max(0,b.y0-m), w=Math.min(W,b.x1+m)-X, h=Math.min(H1,b.y1+m)-Y, sig=new Float32Array(w*h);
+  let max=0,r=0,g=0,bl=0,nb=0;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){ if(x+X<b.x0-1||x+X>b.x1) continue; const q=((y+Y)*W+x+X)*4; max=Math.max(max,sig[y*w+x]=Math.max(D[q],D[q+1],D[q+2])); }
+  for(let i=0;i<sig.length;i++){ const v=sig[i]=Math.max(0,(sig[i]/max-.2)/.8); if(v>.7){ const q=((Math.floor(i/w)+Y)*W+i%w+X)*4; r+=D[q];g+=D[q+1];bl+=D[q+2];nb++; } }
+  const p=new Float32Array(38), e=b.h/16, x0=b.x0-X, y0=b.y0-Y;
+  for(const [a,t,d,z] of [[0,0,0,0],[-1,-1,1,1],[.6,.6,-.6,-.6]]) classer(vignette(sig,w,h,x0+a*e,y0+t*e,x0+b.w+d*e,y0+b.h+z*e)).forEach((v,i)=>p[i]+=v/3);
+  return {p,c:teinte(r/nb,g/nb,bl/nb)};
+}
+// « 50x » à « 2000x » : toujours un multiple de 50. Les chiffres se touchent souvent ; on les sépare d'après la largeur du texte.
+function valeur(img,b){
+  const {width:W,data:D}=img, col=[]; for(let x=b.x0;x<b.x1;x++){ let t=0; for(let y=b.y0;y<b.y1;y++){ const q=(y*W+x)*4; t+=Math.max(D[q],D[q+1],D[q+2]); } col.push(t/b.h); }
+  const R=[];
+  for(let n=2;n<5;n++) for(const un of [0,1]){
+    // Le « 1 » est plus étroit que les autres chiffres.
+    const l=[...Array(n)].map((_,i)=>un&&!i?.72:1).concat(.95), tot=l.reduce((a,c)=>a+c,0), u=b.w/tot; if(u<b.h*.52||u>b.h*.74) continue;
+    const S=[0]; let x=0; for(const v of l.slice(0,-1)){ x+=v*u; let m=Math.round(x); for(let k=Math.floor(x-u*.22);k<=x+u*.22;k++) if(col[k]<col[m]) m=k; S.push(m); }
+    const P=[]; for(let i=0;i<n;i++) P.push(chances(img,serre(img,{x0:b.x0+S[i],x1:b.x0+S[i+1],y0:b.y0,y1:b.y1})).p);
+    for(let v=50;v<=2000;v+=50){ const s=String(v); if(s.length!==n||(s[0]==='1')!==!!un) continue; R.push([v,[...s].reduce((a,c,i)=>a*Math.max(.02,P[i][+c]),1)**(1/n)]); }
+  }
+  R.sort((a,c)=>c[1]-a[1]); return R.length&&R[0][1]>.3&&R[0][1]>(R[1]?.[1]||0)*1.25?R[0]:null;
+}
+// Retire les bords sombres d'un morceau.
+function serre(img,b){
+  const {width:W,data:D}=img, v=(x,y)=>{ const q=(y*W+x)*4; return Math.max(D[q],D[q+1],D[q+2]); }; let m=0; for(let y=b.y0;y<b.y1;y++) for(let x=b.x0;x<b.x1;x++) m=Math.max(m,v(x,y));
+  const c=x=>{ for(let y=b.y0;y<b.y1;y++) if(v(x,y)>m*.55) return true; }, l=y=>{ for(let x=b.x0;x<b.x1;x++) if(v(x,y)>m*.55) return true; };
+  let {x0,x1,y0,y1}=b; while(x1-x0>2&&!c(x0)) x0++; while(x1-x0>2&&!c(x1-1)) x1--; while(y1-y0>4&&!l(y0)) y0++; while(y1-y0>4&&!l(y1-1)) y1--;
+  return {x0,x1,y0,y1,h:y1-y0,w:x1-x0};
+}
+// l : la ligne des tirages, qui donne la taille et l'endroit. zoom : agrandissement de l'image ; trop petite, la valeur n'est pas sûre.
+// Renvoie [[numéro, valeur ou null], …], [] s'il n'y a pas de carte, null si une carte est douteuse.
+function cartes(img,l,zoom=1){
+  const {width:W,height:H1}=img, p=l.pas, X1=Math.min(W,Math.round(l.cx-p*3)), Y0=Math.max(0,Math.round(l.cy-p*4)), Y1=Math.min(H1,Math.round(l.cy+p*7)); if(X1<p*4||Y1-Y0<p) return [];
+  // Un même texte n'est net qu'à certains seuils (blanc, rouge, dégradé) : on les essaie tous et on garde la meilleure lecture.
+  const TT=[65,90,125,160].map(s=>taches(img,0,Y0,X1,Y1,s,p*.22,p*1.3)), R=[];
+  const sous=(n,T)=>T.filter(o=>o.h>n.h*.42&&o.h<n.h*.86&&o.y0>n.y1+n.h*.1&&o.y1<n.y1+n.h*1.9&&o.x0>n.cx-n.h*1.35&&o.x1<n.cx+n.h*1.35);
+  for(const T of TT){
+    const N=[]; for(const t of T){ if(t.h<p*.4||t.w>t.h*1.9) continue;
+      const g=N.find(g=>t.x0-g.x1<t.h*.45&&t.x0-g.x1>-2&&Math.abs(t.y0-g.y0)<=t.h*.16&&Math.abs(t.y1-g.y1)<=t.h*.16&&t.x1-g.x0<t.h*2); if(g) Object.assign(g,boite([g,t])); else N.push(boite([t])); }
+    for(const n of N){
+      let texte=false; const voix={};
+      for(const U of TT){
+        let V=sous(n,U); if(!V.length) continue;
+        const haut=Math.max(...V.map(o=>o.h)), ref=V.find(o=>o.h===haut); V=V.filter(o=>Math.abs(o.y1-ref.y1)<=Math.max(1,haut*.15)); const b=boite(V);
+        if(b.w<b.h*1.4||b.w>b.h*3.4||Math.abs(b.cx-n.cx)>n.h*.35) continue;
+        texte=true;
+        // La valeur est centrée sous le numéro : décalée, il lui manque un chiffre.
+        if(Math.abs(b.cx-n.cx)>n.h*.17) continue;
+        const r=valeur(img,b); if(r) voix[r[0]]=(voix[r[0]]||0)+r[1];
+      }
+      if(!texte) continue;
+      const {p:q,c}=chances(img,n); let k=0; for(let i=1;i<38;i++) if(q[i]>q[k]) k=i;
+      const o={n:k,p:q[k],ok:k<37&&q[k]>.6&&(c==='R')===(couleur(k)==='R'),voix,cx:n.cx,cy:(n.y0+n.y1)/2,h:n.h};
+      const d=R.find(r=>Math.abs(r.cx-o.cx)<o.h*.6&&Math.abs(r.cy-o.cy)<o.h*.4);
+      if(!d) R.push(o); else { for(const k in voix) d.voix[k]=(d.voix[k]||0)+voix[k]; if(o.ok&&!d.ok||o.ok===d.ok&&o.p>d.p) Object.assign(d,{n:o.n,p:o.p,ok:o.ok}); }
+    }
+  }
+  // La valeur doit faire l'unanimité ou presque, sinon elle reste inconnue.
+  for(const r of R){ const [a,b]=Object.entries(r.voix).sort((x,y)=>y[1]-x[1]); r.v=a&&a[1]>.8&&a[1]>(b?.[1]||0)*3?+a[0]:null; }
+  // Les cartes sont alignées et de même taille : on garde le plus grand groupe.
+  let G=[]; for(const a of R){ const g=R.filter(o=>Math.abs(o.cy-a.cy)<=a.h*.2&&Math.abs(o.h-a.h)<=a.h*.2); if(g.length>G.length) G=g; }
+  if(!G.some(g=>g.ok&&g.v)) return [];
+  G.sort((a,b)=>a.cx-b.cx);
+  // Elles sont à intervalle régulier : un trou, c'est une carte pas lue.
+  const pas=Math.min(...G.slice(1).map((g,i)=>g.cx-G[i].cx)), trou=G.slice(1).some((g,i)=>Math.abs(g.cx-G[i].cx-pas)>pas*.25);
+  return trou||G.some(g=>!g.ok)||new Set(G.map(g=>g.n)).size<G.length?null:G.map(g=>[g.n,g.h/zoom<9.3?null:g.v]);
+}
+
+// Les cartes d'un tour, suivies jusqu'au numéro sorti. Elles arrivent une par une et leur valeur peut encore monter (XXXtreme).
+class Tour{
+  constructor(){ this.zero(); this.fige=null; }
+  zero(){ this.vues={}; this.quand=0; this.vides=0; }
+  voir(m,t=Date.now()){
+    if(!m) return;
+    if(!m.length){ if(++this.vides>3) this.fige=null; return; }
+    // Les cartes du tour fini restent un moment à l'écran : elles ne comptent pas pour le suivant.
+    if(this.fige){ if(m.every(([n])=>this.fige.has(n))) return; this.fige=null; }
+    if(this.vides>3||t-this.quand>9e4) this.zero();
+    this.vides=0; this.quand=t;
+    const v=this.vues[m.map(x=>x[0])]??={n:m.map(x=>x[0]),fois:0,L:[]}; v.fois++; v.t=t; v.L.push(m.map(x=>x[1])); if(v.L.length>7) v.L.shift();
+  }
+  // À la sortie du numéro : [[numéro, valeur ou null], …], ou null si le tour n'a pas été bien lu.
+  fin(t=Date.now()){
+    const v=Object.values(this.vues).filter(v=>v.fois>1&&t-v.t<9e4).sort((a,b)=>b.n.length-a.n.length||b.t-a.t)[0]; this.zero(); if(!v) return null;
+    this.fige=new Set(v.n);
+    return v.n.map((n,i)=>{ const c={}; let k=0; for(const l of v.L) if(l[i]){ c[l[i]]=(c[l[i]]||0)+1; k++; } const [a]=Object.entries(c).sort((x,y)=>y[1]-x[1]); return [n,a&&a[1]>1&&a[1]>k*.6?+a[0]:null]; });
+  }
+}
+// Plus de 5 numéros, ou une valeur que Lightning n'a pas : c'est XXXtreme.
+const estXxx=m=>m.length>5||m.some(([,v])=>v&&![50,100,200,300,400,500].includes(v));
+
 // Demande l'écran au joueur puis prévient à chaque tirage.
-// sur({type:'debut'|'tirages'|'complete'|'table'|'cherche'|'vu'|'fin', tirages}), avec null pour un tirage pas encore lu ; rejette si le joueur refuse.
+// sur({type:'debut'|'tirages'|'complete'|'table'|'multis'|'cherche'|'vu'|'fin', tirages}), avec null pour un tirage pas encore lu ; rejette si le joueur refuse.
+// 'tirages' donne aussi suite : la ligne après ces tirages. 'multis' suit le 'tirages' de son tour : {n: numéro sorti, m: [[numéro, valeur ou null], …]}.
 async function demarrer(sur,rythme){
   const flux=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:5,max:10}},audio:false});
   const piste=flux.getVideoTracks()[0], v=document.createElement('video'), c=document.createElement('canvas'), x=c.getContext('2d',{willReadFrequently:true});
@@ -354,7 +462,7 @@ async function demarrer(sur,rythme){
   // Une minuterie de page ralentit quand l'onglet est caché ; pas celle d'un worker.
   const url=URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),400)'],{type:'text/javascript'})), w=new Worker(url); URL.revokeObjectURL(url);
   const prise=window.ImageCapture?new ImageCapture(piste):null;
-  let suivi=new Suivi(rythme), tours=0, ligne=null, occupe=false, sans=0, fini=false, prevenu=false, vus={}, connue='', W1=0, H1=0;
+  let suivi=new Suivi(rythme), tours=0, ligne=null, occupe=false, sans=0, fini=false, prevenu=false, vus={}, connue='', W1=0, H1=0, tour=new Tour(), top=0, vueCartes=0, tours2=0, zoom=1;
   const arreter=()=>{ if(fini) return; fini=true; w.terminate(); piste.stop(); v.srcObject=null; };
   piste.addEventListener('ended',()=>{ if(!fini){ arreter(); sur({type:'fin'}); } });
   // Une fois la ligne trouvée, on ne lit plus que la bande autour d'elle : c'est immédiat.
@@ -366,13 +474,25 @@ async function demarrer(sur,rythme){
     if(r) r.ligne={...r.ligne,cy:r.ligne.cy+y0};
     return r;
   };
+  // Les cartes sont cherchées à part, moins souvent, et jamais au moment où un nouveau numéro s'affiche.
+  const chercheCartes=()=>{
+    const t=Date.now(); if(++top%(connue||t-vueCartes<18e4?3:8)) return;
+    const y0=Math.max(0,Math.floor(ligne.cy-ligne.pas*4)), h=Math.min(H1-y0,Math.ceil(ligne.pas*11)), l=Math.min(W1,Math.ceil(ligne.cx)); if(l<20||h<20) return;
+    const m=cartes(x.getImageData(0,y0,l,h),{...ligne,cy:ligne.cy-y0},zoom); if(m?.length) vueCartes=t; tour.voir(m,t);
+  };
+  const finTour=e=>{
+    const m=tour.fin(); if(!m||e.tirages.length>1) return; // plusieurs tirages d'un coup : on ne sait pas duquel sont les cartes
+    const xxx=estXxx(m); tours2++;
+    if(connue!=='xxxtreme'&&(xxx||!connue&&tours2>1)){ connue=xxx?'xxxtreme':'lightning'; sur({type:'table',table:connue}); }
+    sur({type:'multis',n:e.tirages[0],m});
+  };
   w.onmessage=async()=>{
     if(occupe||fini) return; occupe=true;
     try{
       let im=v; if(document.hidden&&prise) im=await prise.grabFrame().catch(()=>v);
       const W0=im.videoWidth||im.width, H0=im.videoHeight||im.height; if(!W0) return;
       // Une petite fenêtre est agrandie : les numéros y sont trop fins pour être repérés.
-      const z=Math.max(1,Math.min(2.4,1900/W0)); W1=Math.round(W0*z); H1=Math.round(H0*z);
+      const z=zoom=Math.max(1,Math.min(2.4,1900/W0)); W1=Math.round(W0*z); H1=Math.round(H0*z);
       if(c.width!==W1||c.height!==H1){ c.width=W1; c.height=H1; ligne=null; }
       x.imageSmoothingQuality='high'; x.drawImage(im,0,0,W1,H1); im.close?.();
       let r=ligne?bande():null;
@@ -382,11 +502,13 @@ async function demarrer(sur,rythme){
       if(r&&r.nombres[0]!==null){
         sans=0; if(prevenu){ prevenu=false; sur({type:'vu'}); }
         if(r.table&&(vus[r.table]=(vus[r.table]||0)+1)>=3&&connue!=='xxxtreme'&&connue!==r.table){ connue=r.table; sur({type:'table',table:connue}); }
-        const e=suivi.voir(r.nombres); if(e?.type==='ancien') ligne=null; else if(e) sur(e);
+        const e=suivi.voir(r.nombres); if(e?.type==='ancien') ligne=null;
+        else if(e){ sur(e.type==='tirages'?{...e,suite:suivi.H.slice(0,12)}:e); if(e.type==='tirages') finTour(e); if(e.type==='debut'){ tour=new Tour(); tours2=0; } }
+        else chercheCartes();
       } else { if(++sans>20) ligne=null; if(sans>(suivi.H?30:20)&&!prevenu){ prevenu=true; sur({type:'cherche'}); } }
     } finally { occupe=false; }
   };
   return {arreter, image:()=>c};
 }
-return {demarrer,lire,decalage,Suivi,couleur};
+return {demarrer,lire,cartes,Tour,decalage,Suivi,couleur};
 })();

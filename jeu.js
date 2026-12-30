@@ -176,6 +176,7 @@ $('d2').onclick=()=>{coupe();if(s.sh==='off'){s.h=[];s.last=null}s.sh='man';s.pe
 const coupe=()=>{const l=lecteur;lecteur=null;l?.arreter()};
 const part=()=>{$('pm').textContent=navigator.mediaDevices?.getDisplayMedia?'':tr('Ce navigateur ne permet pas le partage. Utilise Chrome ou Edge sur un ordinateur, ou saisis les tirages à la main.');$('pgo').disabled=!navigator.mediaDevices?.getDisplayMedia;$('dp').showModal()};
 function lu(e){
+ window.WCReleve?.recu(e,s.table,!!s.reconnue);
  if(e.type==='debut'){const h=e.tirages.filter(n=>n!==null);s.perdu=0;s.ajout=null;s.vu=Date.now();
   if(h.slice(0,8).join()===s.h.slice(0,8).join())return;
   s.h=h;s.last=null;s.on=s.force=0;s.non=[];s.mu=[]}
@@ -203,6 +204,7 @@ function garde(){if(cle)try{localStorage.setItem(cle,JSON.stringify({...(s.real|
 // Un nouveau jour ouvre une nouvelle partie : le compteur et la progression repartent de zéro.
 function nouvelle(){const j=new Date().toDateString();if(s.jour===j||Date.now()-s.vu<36e5)return;s.jour=j;s.ses=s.step=s.wins=s.on=0}
 function ouvrir(c){
+ window.WCReleve?.accord(c);
  // Tout est ouvert jusqu'à la date de fin d'essai, quelle que soit la formule, même si le paiement a déjà démarré.
  niveau=Date.parse(c.essai_fin)>Date.now()?'elite':NIVEAUX.includes(c.niveau)?c.niveau:'elite';
  if(!cle){cle='wc_partie_'+c.id;try{const g=JSON.parse(localStorage.getItem(cle))||{};if(g.v!==2&&g.cov===60)g.cov=20;s={...NEUF,...g,v:2,non:Array.isArray(g.non)?g.non:[],real:null}}catch{s={...NEUF}}
