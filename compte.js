@@ -12,15 +12,15 @@ const renoncer=()=>!!c.renonciation_fin&&Date.now()<Date.parse(c.renonciation_fi
 const enPause=()=>c.statut==='pause'&&Date.now()>=Date.parse(c.pause_debut);
 
 // Accord pour les statistiques sur la vraie base. Adresse de test seulement ; en démonstration, essai.js s'en charge.
-const TEXTE_STATS='2026-12-30',STATS=()=>window.WC_TEST&&!window.WC_ESSAI;
+const TEXTE_STATS='2026-12-30-bilan',STATS=()=>window.WC_TEST&&!window.WC_ESSAI;
 async function accordStats(){const b=$('stm'),oui=b.checked;b.disabled=true;dit('dc',tr('Un instant…'));
  if(!oui)window.WCReleve?.accord(null); // on arrête d'enregistrer sans attendre la réponse
  try{const{data,error}=await sb.rpc('stats_accord',oui?{p_oui:true,p_texte:TEXTE_STATS}:{p_oui:false});if(error)throw error;if(data!==oui)throw new Error('stats_accord');
-  c.stats_accord_le=oui?new Date().toISOString():null;window.WCReleve?.accord(c);dit('dc',oui?tr('C\'est noté, merci.'):tr('C\'est noté : tes tirages ne seront pas collectés.'))}
+  c.stats_accord_le=oui?new Date().toISOString():null;c.stats_accord_texte=oui?TEXTE_STATS:null;window.WCReleve?.accord(c);dit('dc',oui?tr('C\'est noté, merci.'):tr('C\'est noté : tes tirages ne seront pas collectés.'))}
  catch(e){console.error(e);b.checked=!oui;dit('dc',tr('Un problème est survenu. Réessaie.'))}b.disabled=false}
 
 function dessine(){
- if(STATS()){document.querySelector('#dc [data-stats]').hidden=false;$('stm').checked=!!c.stats_accord_le}
+ if(STATS()){document.querySelector('#dc [data-stats]').hidden=false;$('stm').checked=!!c.stats_accord_le&&c.stats_accord_texte===TEXTE_STATS}
  const v=VIVANT.includes(c.statut),essai=c.statut==='essai',pause=c.statut==='pause',imp=c.statut==='impaye',off=c.annule;
  $('mst').textContent=essai?tr`Essai gratuit, il reste ${jours()} jour${pl(jours())}`:pause?tr`Formule ${nom(c.pack)}, en pause`:imp?tr('Paiement à régler'):c.statut==='abonne'?tr`Formule ${nom(c.pack)}`:c.statut==='offert'?tr('Accès offert'):c.is_admin?tr('Admin'):tr('Pas de formule en cours');
  $('adm').hidden=!c.is_admin;$('pe').textContent=c.email;
@@ -57,7 +57,7 @@ async function lien(action,d,ou){if(occupe)return;occupe=true;const t=x=>ou?$(ou
 function confirme(titre,texte,oui,f,non,g){$('dst').textContent=titre;$('aq').textContent=texte;$('apa').textContent=oui;$('apa').onclick=f;$('aan').hidden=!non;$('aan').textContent=non||'';$('aan').onclick=g||null;$('anl').hidden=true;dit('ds','');vue(2);ouvre();$('apa').focus()}
 function abonnement(){vue(0);$('dst').textContent=tr('Mon abonnement');ouvre();factures()}
 function renonce(){const rien=c.statut==='essai';
- confirme(tr('Renoncer au contrat'),tr`Tu as jusqu'au ${fr(c.renonciation_fin)} pour changer d'avis, sans donner de raison.`+'\n'+(rien?tr('Tu n\'as rien payé et rien ne sera prélevé. Ton accès s\'arrête tout de suite.'):tr('Nous te remboursons tout ce que tu as payé, sur la même carte, dans les 14 jours. Ton accès s\'arrête tout de suite.'))+'\n'+(c.pack?tr`Formule ${nom(c.pack)}, souscrite le ${fr(c.souscrit_le)}.`+' ':'')+tr`L'accusé de réception part à ${c.email}.`,tr('Confirmer la rétractation'),
+ confirme(tr('Renoncer au contrat'),tr`Tu as jusqu'au ${fr(Date.parse(c.renonciation_fin)-1000)} pour changer d'avis, sans donner de raison.`+'\n'+(rien?tr('Tu n\'as rien payé et rien ne sera prélevé. Ton accès s\'arrête tout de suite.'):tr('Nous te remboursons tout ce que tu as payé, sur la même carte, dans les 14 jours. Ton accès s\'arrête tout de suite.'))+'\n'+(c.pack?tr`Formule ${nom(c.pack)}, souscrite le ${fr(c.souscrit_le)}.`+' ':'')+tr`L'accusé de réception part à ${c.email}.`,tr('Confirmer la rétractation'),
   ()=>{const n=$('anm').value.trim();if(n.length<3){dit('ds',tr('Entre ton prénom et ton nom.'));return $('anm').focus()}
    agit('renoncer',{nom:n},()=>rien?tr('C\'est fait, ton contrat est arrêté. L\'accusé de réception part par email.'):tr('C\'est fait, ton contrat est arrêté et ton remboursement est demandé. L\'accusé de réception part par email.'))});
  $('anm').value='';$('anl').hidden=false;$('anm').focus()}
