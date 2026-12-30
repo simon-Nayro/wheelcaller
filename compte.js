@@ -49,7 +49,7 @@ const ouvre=()=>{if(!$('ds').open)$('ds').showModal()};
 async function lis(){const n=await wcCompte();if(!n)return dehors();c=n;dessine()}
 // Une action à la fois ; le message s'affiche dans la fenêtre.
 async function agit(action,d,bien){if(occupe)return;occupe=true;dit('ds',tr('Un instant…'));
- try{const r=await wcAbonnement(action,d);if(r.erreur){$('dst').textContent=tr('Mon abonnement');vue(0);return dit('ds',r.message)}await lis();vue(0);dit('ds',bien())}
+ try{const r=await wcAbonnement(action,d);if(r.erreur){$('dst').textContent=tr('Mon abonnement');vue(0);return dit('ds',r.message)}await lis();$('dst').textContent=tr('Mon abonnement');vue(0);dit('ds',bien())}
  catch(e){console.error(e);vue(0);dit('ds',tr('Un problème est survenu. Réessaie.'))}finally{occupe=false}}
 async function lien(action,d,ou){if(occupe)return;occupe=true;const t=x=>ou?$(ou).textContent=x:dit('ds',x);t(tr('J\'ouvre la page sécurisée…'));
  try{const r=await wcAbonnement(action,d);if(r.url)return location.assign(r.url);vue(0);t(r.message)}
