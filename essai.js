@@ -133,7 +133,7 @@ addEventListener('DOMContentLoaded',()=>{
   document.head.append(css); d.className='wcess'; document.body.append(d);
   // Accord pour les statistiques : montré ici seulement, aucun tirage n'est collecté.
   document.querySelectorAll('[data-stats]').forEach(x=>x.hidden=false);
-  const st=document.getElementById('stm');if(st){st.checked=!!moi()?.stats;st.onchange=()=>{const c=moi();if(!c)return;c.stats=st.checked;garde();st.closest('dialog').querySelector('.cm').textContent=st.checked?'C\'est noté, merci.':'C\'est noté : tes tirages ne seront pas collectés.';};}
+  const st=document.getElementById('stm');if(st){st.checked=!!moi()?.stats;st.onchange=()=>{const c=moi();if(!c)return;c.stats=st.checked;garde();st.closest('dialog').querySelector('.cm').textContent=st.checked?tr('C\'est noté, merci.'):tr('C\'est noté : tes tirages ne seront pas collectés.');};}
   const m=d.querySelector('[data-m]'), a=()=>D.comptes.filter(c=>!c.confirme&&c.statut!=='inscrit').pop();
   d.ontoggle=()=>{D=lit(CLE)||D;m.hidden=!a();};
   // Aucun vrai email ne part : à l'étape « Confirme ton email », le panneau s'ouvre seul avec le bouton qui remplace le lien.

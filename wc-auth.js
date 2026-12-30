@@ -2,6 +2,8 @@
 // La clé ci-dessous est publique par nature : les droits sont vérifiés par la base (RLS).
 const SUPABASE_URL = 'https://wpcvyylroslglcexlffp.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndwY3Z5eWxyb3NsZ2xjZXhsZmZwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgwNzAzNzQsImV4cCI6MjA5MzY0NjM3NH0.mNATozEFUtKC486K0JtPr3KWIkjVRs-2crZcEbZOYhI';
+// Sur les pages sans langue.js (admin, club), les messages restent en français.
+if(typeof tr === 'undefined') window.tr = s => s;
 // Lu avant createClient, qui vide l'adresse.
 const WC_LINK_ERROR = /[#&?]error_code=/.test(location.hash + location.search);
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -16,7 +18,7 @@ const WC_ERR = {
   over_email_send_rate_limit: "Trop de demandes. Réessaie dans quelques minutes.",
   over_request_rate_limit: "Trop de tentatives. Réessaie dans quelques minutes.",
 };
-function wcErr(e){ return WC_ERR[e && e.code] || 'Erreur de connexion. Réessaie.'; }
+function wcErr(e){ return tr(WC_ERR[e && e.code] || 'Erreur de connexion. Réessaie.'); }
 
 function esc(s){
   return String(s ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -38,7 +40,7 @@ async function wcSignIn(email, password){
   if(error) return { error: wcErr(error) };
   try {
     const profile = await wcProfile();
-    return profile ? { profile } : { error: 'Profil introuvable. Contacte le support.' };
+    return profile ? { profile } : { error: tr('Profil introuvable. Contacte le support.') };
   } catch(e) { console.error(e); return { error: wcErr() }; }
 }
 
@@ -55,8 +57,8 @@ function wcModal(title, body){
 }
 
 if(WC_LINK_ERROR) addEventListener('DOMContentLoaded', ()=>{
-  const d = wcModal('LIEN EXPIRÉ', `
-    <p style="font-size:14px;line-height:1.6;margin-bottom:14px">Ce lien n'est plus valable ou a déjà servi. Connecte-toi : si ton email n'est pas encore validé, tu pourras en recevoir un nouveau.</p>
+  const d = wcModal(tr('LIEN EXPIRÉ'), `
+    <p style="font-size:14px;line-height:1.6;margin-bottom:14px">${tr("Ce lien n'est plus valable ou a déjà servi. Connecte-toi : si ton email n'est pas encore validé, tu pourras en recevoir un nouveau.")}</p>
     <button class="btn-submit btn btn-gold" id="wcLinkOk">OK</button>`);
   d.querySelector('#wcLinkOk').onclick = ()=>d.remove();
 });
@@ -87,9 +89,9 @@ const WC_REFUS = {
 
 // Renvoie la réponse, avec .message prêt à afficher quand .erreur est présent.
 async function wcAppel(fonction, corps){
-  const { data, error } = await sb.functions.invoke(fonction, { body: corps });
-  if(error){ console.error(fonction, error); return { erreur:'technique', message:'Un problème est survenu. Réessaie.' }; }
-  return data.erreur ? { ...data, message: WC_REFUS[data.erreur] || 'Un problème est survenu. Réessaie.' } : data;
+  const { data, error } = await sb.functions.invoke(fonction, { body: { ...corps, langue: window.wcLangue?.l || 'fr' } });
+  if(error){ console.error(fonction, error); return { erreur:'technique', message:tr('Un problème est survenu. Réessaie.') }; }
+  return data.erreur ? { ...data, message: tr(WC_REFUS[data.erreur] || 'Un problème est survenu. Réessaie.') } : data;
 }
 
 // Partenaire du lien wheelcaller.com/?ref=nom : le dernier lien cliqué compte, pendant WC_REF_JOURS.
