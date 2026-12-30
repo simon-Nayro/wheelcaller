@@ -1,0 +1,35 @@
+[functions.read-wheel]
+verify_jwt = true
+
+# Stripe n'envoie pas de jeton Supabase : la fonction vérifie la signature Stripe.
+[functions.stripe-webhook]
+verify_jwt = false
+
+[functions.inscription]
+verify_jwt = true
+
+[functions.abonnement]
+verify_jwt = true
+
+# Appelée par la base toutes les heures, protégée par RAPPELS_SECRET.
+[functions.rappels]
+verify_jwt = false
+
+# Réglages à reproduire dans le projet en ligne (voir README, étape 2).
+[auth]
+minimum_password_length = 8
+
+[auth.email]
+enable_confirmations = true
+
+[auth.email.template.confirmation]
+subject = "{{ if eq (printf \"%v\" .Data.langue) \"en\" }}Welcome to WheelCaller, confirm your email{{ else }}Bienvenue sur WheelCaller, confirme ton email{{ end }}"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "{{ if eq (printf \"%v\" .Data.langue) \"en\" }}Choose a new WheelCaller password{{ else }}Choisis un nouveau mot de passe WheelCaller{{ end }}"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.email_change]
+subject = "{{ if eq (printf \"%v\" .Data.langue) \"en\" }}Confirm your new WheelCaller address{{ else }}Confirme ta nouvelle adresse WheelCaller{{ end }}"
+content_path = "./supabase/templates/email_change.html"

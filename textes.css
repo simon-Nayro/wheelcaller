@@ -1,0 +1,16 @@
+/* Mentions légales, conditions, confidentialité */
+:root{--bg:#0b1a11;--card:#12291a;--gold:#f0cc70;--bright:#ffd700;--ink:#f3ead6;--soft:#c9d3c8;--line:#ffffff26}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:19px/1.6 Barlow,Arial,sans-serif}
+a{color:var(--gold);text-underline-offset:4px;overflow-wrap:anywhere}:focus-visible{outline:3px solid #fff;outline-offset:3px}
+header,main,footer{max-width:860px;margin:auto;padding:0 24px}
+header nav{gap:0 22px}header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-top:20px;padding-bottom:20px}
+.logo{font:400 34px/1 "Bebas Neue",Impact,sans-serif;letter-spacing:4px;color:var(--bright);text-decoration:none}
+h1{font:400 clamp(40px,6vw,56px)/1.05 "Bebas Neue",Impact,sans-serif;color:var(--bright);margin:24px 0;text-wrap:balance}
+h2{font-size:24px;line-height:1.25;margin:40px 0 10px;scroll-margin-top:16px}
+p,ul{margin:0 0 14px}ul{padding-left:24px}li+li{margin-top:6px}
+blockquote{margin:16px 0 20px;padding:20px 24px 6px;background:var(--card);border:1px solid var(--line);border-radius:12px;font-size:17px}
+.tb{overflow-x:auto;margin:16px 0 20px}table{border-collapse:collapse;width:100%;min-width:520px;font-size:17px;line-height:1.4}
+th,td{text-align:left;vertical-align:top;padding:10px 14px 10px 0;border-bottom:1px solid var(--line)}th{color:var(--gold)}
+footer{margin-top:48px;border-top:1px solid var(--line);padding-top:16px;padding-bottom:28px;font-size:16px;color:var(--soft);text-align:center}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:0 28px}nav a{min-height:44px;display:flex;align-items:center}[aria-current]{color:var(--ink);text-decoration:none;font-weight:700}

@@ -1,0 +1,21 @@
+<div style="background:#0d1f15;padding:32px 16px;font-family:Arial,Helvetica,sans-serif">
+  <div style="max-width:480px;margin:auto;background:#12291c;border:1px solid #d4a843;border-radius:8px;padding:32px;color:#f4ecd8">
+    <div style="font-size:20px;letter-spacing:3px;color:#d4a843;margin-bottom:24px">WHEELCALLER</div>
+{{ if eq (printf "%v" .Data.langue) "en" }}
+    <p style="font-size:16px;line-height:1.6;margin:0 0 24px">Welcome! Click the button to confirm your address and open your game screen.</p>
+    <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#d4a843;color:#0d1f15;text-decoration:none;font-weight:bold;padding:14px 28px;border-radius:4px">Confirm my email</a>
+    {{ if .Data.wc_formule }}<p style="font-size:14px;line-height:1.6;margin:24px 0 0">Your plan: {{ .Data.wc_formule }}.<br>
+    {{ if .Data.wc_essai_fin }}Everything is open for free until {{ .Data.wc_essai_fin }}. On that day, {{ if eq .Data.wc_premier .Data.wc_prix }}your plan starts at {{ .Data.wc_prix }} per month.{{ else }}your first month starts at {{ .Data.wc_premier }}, then {{ .Data.wc_prix }} per month.{{ end }}{{ else }}{{ .Data.wc_prix }} per month.{{ end }}<br>
+    To cancel: “My account”, then “My subscription”.{{ if .Data.wc_essai_fin }} Before that date, you pay nothing.{{ end }}</p>{{ end }}
+    <p style="font-size:12px;line-height:1.6;color:#b8ad92;margin:24px 0 0">Didn't create a WheelCaller account? Ignore this email, the account won't be activated.</p>
+{{ else }}
+    <p style="font-size:16px;line-height:1.6;margin:0 0 24px">Bienvenue ! Clique sur le bouton pour confirmer ton adresse et ouvrir ton écran de jeu.</p>
+    <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#d4a843;color:#0d1f15;text-decoration:none;font-weight:bold;padding:14px 28px;border-radius:4px">Confirmer mon email</a>
+    {{ if .Data.wc_formule }}<p style="font-size:14px;line-height:1.6;margin:24px 0 0">Ta formule : {{ .Data.wc_formule }}.<br>
+    {{ if .Data.wc_essai_fin }}Tout est ouvert gratuitement jusqu'au {{ .Data.wc_essai_fin }}. Ce jour-là, {{ if eq .Data.wc_premier .Data.wc_prix }}ta formule démarre à {{ .Data.wc_prix }} par mois.{{ else }}ton premier mois démarre à {{ .Data.wc_premier }}, puis {{ .Data.wc_prix }} par mois.{{ end }}{{ else }}{{ .Data.wc_prix }} par mois.{{ end }}<br>
+    Pour annuler : « Mon compte », puis « Mon abonnement ».{{ if .Data.wc_essai_fin }} Avant cette date, tu ne paies rien.{{ end }}</p>{{ end }}
+    <p style="font-size:12px;line-height:1.6;color:#b8ad92;margin:24px 0 0">Tu n'as pas créé de compte WheelCaller ? Ignore cet email, le compte ne sera pas activé.</p>
+{{ end }}
+    <p style="font-size:12px;line-height:1.6;color:#b8ad92;margin:8px 0 0"><a href="mailto:admin@wheelcaller.com" style="color:#b8ad92">admin@wheelcaller.com</a></p>
+  </div>
+</div>
