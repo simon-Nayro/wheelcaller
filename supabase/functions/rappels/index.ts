@@ -17,7 +17,7 @@ ${textes.map((t) => `    <p style="font-size:16px;line-height:1.6;margin:0 0 16p
 
 export function message(r: Obj) {
   const l = langueDe(r), quand = jour(r.le, l), prix = euros(r.montant, l), essai = r.type === "essai";
-  const lien = `${SITES[0]}/app.html`;
+  const lien = `${SITES[0]}/app.html?lang=${l}`;
   if (l === "en") {
     return {
       subject: essai ? `Your WheelCaller free trial ends on ${quand}` : `Your WheelCaller pause ends on ${quand}`,
@@ -126,9 +126,9 @@ export function relance(r: Obj, jeton: string) {
   const l = langueDe(r), m = l === "en" ? texteEn(r) : texteFr(r), p = PIED[l];
   return {
     subject: m.objet,
-    htmlContent: page(m.textes, m.bouton, `${SITES[0]}/index.html#reprise=${jeton}`, `
+    htmlContent: page(m.textes, m.bouton, `${SITES[0]}/index.html?lang=${l}#reprise=${jeton}`, `
     <p style="font-size:12px;line-height:1.6;color:#b9b29c;margin:8px 0 0">${h(m.pied)}${p.risque}<br>
-    ${r.numero === 1 ? p.pratique : p.accord} <a href="${SITES[0]}/index.html#stop-relances=${jeton}" style="color:#b9b29c">${p.stop}</a></p>`),
+    ${r.numero === 1 ? p.pratique : p.accord} <a href="${SITES[0]}/index.html?lang=${l}#stop-relances=${jeton}" style="color:#b9b29c">${p.stop}</a></p>`),
   };
 }
 
