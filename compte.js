@@ -9,7 +9,16 @@ const DETAIL={starter:'Numéros et Couleurs, mise fixe',pro:'Plus Douzaines, Col
 const VIVANT=['essai','abonne','pause','impaye'];
 const enPause=()=>c.statut==='pause'&&Date.now()>=Date.parse(c.pause_debut);
 
+// Accord pour les statistiques sur la vraie base. Adresse de test seulement ; en démonstration, essai.js s'en charge.
+const TEXTE_STATS='2026-12-30',STATS=()=>window.WC_TEST&&!window.WC_ESSAI;
+async function accordStats(){const b=$('stm'),oui=b.checked;b.disabled=true;dit('dc',tr('Un instant…'));
+ if(!oui)window.WCReleve?.accord(null); // on arrête d'enregistrer sans attendre la réponse
+ try{const{data,error}=await sb.rpc('stats_accord',oui?{p_oui:true,p_texte:TEXTE_STATS}:{p_oui:false});if(error)throw error;if(data!==oui)throw new Error('stats_accord');
+  c.stats_accord_le=oui?new Date().toISOString():null;window.WCReleve?.accord(c);dit('dc',oui?tr('C\'est noté, merci.'):tr('C\'est noté : tes tirages ne seront pas collectés.'))}
+ catch(e){console.error(e);b.checked=!oui;dit('dc',tr('Un problème est survenu. Réessaie.'))}b.disabled=false}
+
 function dessine(){
+ if(STATS()){document.querySelector('#dc [data-stats]').hidden=false;$('stm').checked=!!c.stats_accord_le}
  const v=VIVANT.includes(c.statut),essai=c.statut==='essai',pause=c.statut==='pause',imp=c.statut==='impaye',off=c.annule;
  $('mst').textContent=essai?tr`Essai gratuit, il reste ${jours()} jour${pl(jours())}`:pause?tr`Formule ${nom(c.pack)}, en pause`:imp?tr('Paiement à régler'):c.statut==='abonne'?tr`Formule ${nom(c.pack)}`:c.statut==='offert'?tr('Accès offert'):c.is_admin?tr('Admin'):tr('Pas de formule en cours');
  $('adm').hidden=!c.is_admin;$('pe').textContent=c.email;
@@ -60,6 +69,7 @@ function formules(){const v=VIVANT.includes(c.statut),ici=c.pack_suivant||c.pack
  $('cf').onchange=ph;ph();dit('ds','');vue(1);ouvre();$('cf').querySelector(':checked').focus()}
 
 function branche(){
+ if(STATS())$('stm').onchange=accordStats;
  const menu=o=>{$('menu').hidden=!o;$('acc').setAttribute('aria-expanded',o)};
  $('acc').onclick=()=>menu($('menu').hidden);
  $('menu').onclick=e=>{const b=e.target.closest('button[data-d]');if(!b)return;menu(false);$('dst').textContent=tr('Mon abonnement');$(b.dataset.d).showModal();if(b.dataset.d==='ds')factures()};
