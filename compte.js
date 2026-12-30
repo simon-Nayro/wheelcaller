@@ -36,7 +36,7 @@ function dessine(){
  // Écran fermé : une phrase, un bouton.
  const f=c.acces?null:imp?[tr('Ton paiement a été refusé'),tr('Règle-le et le jeu rouvre tout de suite. Ta partie et ton compte sont gardés.'),tr('Régler mon paiement'),()=>lien('carte',{},'f4')]
   :pause?[tr`Tu es en pause jusqu'au ${fr(c.pause_fin)}`,tr('Ton abonnement reprend tout seul ce jour-là. Tu ne paies rien d\'ici là.'),tr('Arrêter la pause'),arretPause]
-  :c.blocage==='compte'?[tr('Abonnement impossible'),tr('Ce compte ou cette carte a déjà servi à deux renonciations. Un nouvel abonnement n\'est plus possible. Si tu penses que c\'est une erreur, écris à contact@wheelcaller.com.')]
+  :c.blocage==='compte'?[tr('Abonnement impossible'),tr('Ce compte ou cette carte a déjà servi à deux renonciations. Un nouvel abonnement n\'est plus possible. Si tu penses que c\'est une erreur, écris à admin@wheelcaller.com.')]
   :c.blocage==='essai'?[tr('Essai gratuit déjà utilisé'),tr('Cette carte a déjà servi : l\'essai gratuit n\'est possible qu\'une fois. Tu peux t\'abonner sans essai.'),tr('Choisir une formule'),formules]
   :c.essai_utilise?[tr('Ton accès est fermé'),tr('Ton compte est gardé. Choisis une formule quand tu veux rejouer.'),tr('Choisir une formule'),formules]
   :[tr('Il te reste une étape'),tr('Choisis ta formule et donne ta carte. C\'est 0 € pendant 7 jours, et tu peux annuler avant.'),tr('Choisir ma formule'),formules];
