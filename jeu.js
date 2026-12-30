@@ -111,7 +111,7 @@ function etat(n){
  const m=s.real?'on':s.sh,manq=5-n,pl=manq>1?'s':'',lit=m==='on';
  $('sht').className=lit?s.perdu?'':'on':'man';$('sht').textContent=s.real||m==='off'||m==='stop'?'':lit?s.perdu?tr('Partage en cours'):tr('Lecture en cours'):tr('Saisie à la main');
  $('shb').textContent=m==='man'?tr('Ajouter un tirage'):tr('Arrêter');$('shb').hidden=!!s.real||m==='off'||m==='stop';$('shc').hidden=m!=='man';
- $('add').style.visibility=!s.real&&lit&&n?'':'hidden';
+ $('add').style.visibility=!s.real&&lit&&n?'':'hidden';$('cro').hidden=!(window.WC_TEST&&window.WCReleve?.croupier&&!s.real&&lit&&n);
  if(n<5)$('tz').textContent=$('tc').textContent=tr('Pas encore');
  // [couleur, signal, raison, titre, explication, bouton 1, bouton « Saisir à la main »]
  const e=m==='off'?['idle',tr('Prêt'),tr('Il ne manque que les tirages de ta table.'),tr('Partage ton écran'),tr('Le robot lira chaque tirage de ta table tout seul.'),tr('Partager mon écran'),1]
@@ -167,6 +167,8 @@ $('help').onclick=()=>$('dh').showModal();$('dhx').onclick=()=>$('dh').close();
 $('pad').innerHTML=seq(0,36).map(n=>`<button class="n ${col(n)}" data-n="${n}">${n}</button>`).join('');
 $('pad').onclick=e=>{const n=e.target.dataset.n;if(!n)return;$('da').close();if(s.sh==='on')s.ajout=+n;tirage(+n);draw()};
 const pad=()=>{const m=s.sh==='man';$('dat').textContent=m?tr('Ajouter un tirage'):tr('Le robot a raté un tirage ?');$('dap').textContent=m?tr('Clique sur le numéro qui est sorti : il s\'ajoute à l\'historique.'):tr('Ça peut arriver, par exemple si internet a coupé. Clique sur le numéro qui est sorti : il s\'ajoute à l\'historique.');$('da').showModal()};
+// Version de test : le changement de croupier est noté avec les tirages, pour l'analyse.
+$('cro').onclick=()=>{const b=$('cro');let ok=1;try{window.WCReleve?.croupier()}catch(e){console.error(e);ok=0}b.disabled=true;b.textContent=ok?tr('C\'est noté'):tr('Pas noté');setTimeout(()=>{b.disabled=false;b.textContent=tr('Nouveau croupier')},2500)};
 $('add').onclick=pad;$('dax').onclick=()=>$('da').close();
 $('d2').onclick=()=>{coupe();if(s.sh==='off'){s.h=[];s.last=null}s.sh='man';s.perdu=0;nouvelle();draw();pad()};
 

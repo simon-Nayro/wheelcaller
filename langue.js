@@ -231,7 +231,7 @@ const WC_EN={
 "Tendance du moment":"Current trend","(5 derniers tirages)":"(last 5 spins)",
 "Zone dominante":"Leading zone","Couleur dominante":"Leading colour","Tour précédent":"Previous round",
 "Le conseil du robot":"The robot's advice","Partager mon écran":"Share my screen","Nouvelle tendance repérée":"New trend spotted",
-"Saisir à la main":"Enter by hand","Ma partie":"My game","Le robot a raté un tirage ?":"Did the robot miss a spin?","Voir un exemple :":"See an example:",
+"Saisir à la main":"Enter by hand","Nouveau croupier":"New dealer","C'est noté":"Noted","Pas noté":"Not noted","Ma partie":"My game","Le robot a raté un tirage ?":"Did the robot miss a spin?","Voir un exemple :":"See an example:",
 "Aucun signal ne garantit un gain. La roulette est un jeu de hasard. 18+":"No signal guarantees a win. Roulette is a game of chance. 18+",
 "Tirages rapides":"Fast spins","Un numéro simple paie 29 fois, pas 35":"A straight-up number pays 29 to 1, not 35","Un numéro simple paie 19 fois, pas 35":"A straight-up number pays 19 to 1, not 35",
 "Roulette classique filmée de près":"Classic roulette, filmed close up","Roulette classique":"Classic roulette","Roulette classique, mises plus élevées":"Classic roulette, higher stakes",
