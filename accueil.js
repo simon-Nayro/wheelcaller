@@ -40,8 +40,10 @@ document.querySelectorAll('.rc').forEach(x=>x.onclick=()=>connexion());
 
 form('f1','e1',async()=>{const email=$('em').value.trim(),password=$('mp').value;
  if(!MAIL.test(email))return tr(KO);if(password.length<8)return tr(COURT);if(!$('maj').checked)return tr('Coche la case « J\'ai 18 ans ou plus » pour continuer.');
- const r=await wcCommencer({email,password,majeur:true});if(r.erreur)return r.message;
+ const r=await wcCommencer({email,password,majeur:true,...($('sta').checked?{stats_texte:WC_STATS}:{})});if(r.erreur)return r.message;
  Object.assign(I,{email,password});note({email});if(r.confirmer)return confirme(email);formule()});
+// Case « bilan et statistiques » : adresse de test seulement, tant que l'email de bilan n'existe pas.
+if(window.WC_TEST)$('sta').closest('label').hidden=false;
 $('maj').onchange=()=>$('e1').textContent='';
 
 $('pc').onclick=()=>{const o=$('fc').hidden;$('fc').hidden=!o;$('pc').setAttribute('aria-expanded',o);if(o)$('co').focus()};
@@ -49,9 +51,9 @@ form('fc','cm',async()=>{const c=$('co').value.trim();I.promo=null;montants();if
 
 $('cgv').onchange=()=>$('e2').textContent='';
 $('pay').onclick=()=>envoi($('pay'),'e2',async()=>{if(!$('cgv').checked)return tr('Coche la case « J\'accepte les conditions générales » pour continuer.');const pack=montants(),code=I.promo?.code||'';let r;
- if(I.mode==='connecte')r=await wcAbonnement('demarrer',{pack,code,jeton:I.jeton});
- else if(I.mode==='reprise'){const password=$('mp2').value;if(password.length<8)return tr(COURT);r=await wcReprendre({jeton:I.jeton,password,pack,code})}
- else r=await wcInscription({email:I.email,password:I.password,majeur:true,pack,code});
+ if(I.mode==='connecte')r=await wcAbonnement('demarrer',{pack,code,jeton:I.jeton,cgv_texte:WC_CGV});
+ else if(I.mode==='reprise'){const password=$('mp2').value;if(password.length<8)return tr(COURT);r=await wcReprendre({jeton:I.jeton,password,pack,code,cgv_texte:WC_CGV})}
+ else r=await wcInscription({email:I.email,password:I.password,majeur:true,pack,code,cgv_texte:WC_CGV});
  if(r.erreur)return r.message;note({email:I.email});
  if(r.confirmer)return confirme(I.email);location.assign(r.url)});
 

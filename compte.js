@@ -12,7 +12,7 @@ const renoncer=()=>!!c.renonciation_fin&&Date.now()<Date.parse(c.renonciation_fi
 const enPause=()=>c.statut==='pause'&&Date.now()>=Date.parse(c.pause_debut);
 
 // Accord pour les statistiques sur la vraie base. Adresse de test seulement ; en démonstration, essai.js s'en charge.
-const TEXTE_STATS='2026-12-30-bilan',STATS=()=>window.WC_TEST&&!window.WC_ESSAI;
+const TEXTE_STATS=WC_STATS,STATS=()=>window.WC_TEST&&!window.WC_ESSAI;
 async function accordStats(){const b=$('stm'),oui=b.checked;b.disabled=true;dit('dc',tr('Un instant…'));
  if(!oui)window.WCReleve?.accord(null); // on arrête d'enregistrer sans attendre la réponse
  try{const{data,error}=await sb.rpc('stats_accord',oui?{p_oui:true,p_texte:TEXTE_STATS}:{p_oui:false});if(error)throw error;if(data!==oui)throw new Error('stats_accord');
