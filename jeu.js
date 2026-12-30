@@ -27,22 +27,24 @@ const zone=n=>n?Math.ceil(n/12):0,colu=n=>n?(n-1)%3+1:0;
 function calc(old){
  const h=s.h.slice(old?1:0),l5=h.slice(0,5),l3=h.slice(0,3),jc=l5.filter(n=>!n||n>12).length,two=new Set(l5).size<5,[z,zc]=best(l5,zone,[1,2,3]),[c,cc]=best(l5,col,['R','N']),[k,kc]=best(l5,colu,[1,2,3]);
  const u=s.base*(s.prog==='dal'?1+s.step:s.prog==='par'?2**s.wins:s.prog==='fib'?FIB[Math.min(s.step,7)]:1);
- const cn=c==='R'?'Rouge':'Noir',reds=ALL.filter(n=>col(n)===c),kn=ALL.filter(n=>colu(n)===k),zn=ALL.filter(n=>zone(n)===z),zt=['','1 à 12','13 à 24','25 à 36'][z];
+ // Couleurs : la série en cours suffit (2 fois de suite), pour réagir dès que la couleur change.
+ const serie=h.length&&h[0]?(i=>i<0?h.length:i)(h.findIndex(n=>col(n)!==col(h[0]))):0,suite=serie>1,cj=s.strat==='coul'&&suite?col(h[0]):c;
+ const nom=x=>x==='R'?'Rouge':'Noir',cn=nom(c),reds=ALL.filter(n=>col(n)===cj),kn=ALL.filter(n=>colu(n)===k),zn=ALL.filter(n=>zone(n)===z),zt=['','1 à 12','13 à 24','25 à 36'][z];
  let bets,say,how;
  if(s.strat==='num'){const q={};h.forEach(n=>q[n]=(q[n]||0)+1);
   const sc=n=>(q[n]||0)*.4+(l5.includes(n)?2:0)+(l3.includes(n)?3:0)+(zone(n)===z?1.5:0),N=C[s.cov];
   const p=[...ALL].sort((a,b)=>sc(b)-sc(a)||a-b).slice(0,N).sort((a,b)=>a-b);
   bets=p.map(n=>({n:[n],m:u,p:T[s.table][2]}));say=`${N} numéros, ${F(u)} € chacun`;how='Choisis selon les derniers tirages.'}
- if(s.strat==='coul'){bets=[{n:reds,m:u,p:1}];say=`${cn}, ${F(u)} €`;how=`${cn==='Rouge'?'Le rouge':'Le noir'} est sorti ${cc} fois sur 5.`}
+ if(s.strat==='coul'){bets=[{n:reds,m:u,p:1}];say=`${nom(cj)}, ${F(u)} €`;how=suite?`Le ${nom(cj).toLowerCase()} est sorti ${serie} fois de suite.`:''}
  if(s.strat==='douz'){bets=[{n:zn,m:u,p:2}];say=`Douzaine ${zt}, ${F(u)} €`;how=`Cette zone est sortie ${zc} fois sur 5.`}
  if(s.strat==='col'){bets=[{n:kn,m:u,p:2}];say=`Colonne ${k}, ${F(u)} €`;how=`Cette colonne est sortie ${kc} fois sur 5.`}
  if(s.strat==='jb'){bets=[{n:seq(19,36),m:14*u,p:1},{n:seq(13,18),m:5*u,p:5},{n:[0],m:u,p:T[s.table][2]}];say=`James Bond, ${F(20*u)} €`;how=`${F(14*u)} € sur 19 à 36, ${F(5*u)} € sur 13 à 18, ${F(u)} € sur le 0.`}
  if(s.strat==='t32'){bets=[{n:reds,m:3*u,p:1},{n:kn,m:2*u,p:2}];say=`${cn} + colonne ${k}, ${F(5*u)} €`;how=`${F(3*u)} € sur ${cn.toLowerCase()}, ${F(2*u)} € sur la colonne ${k}.`}
- // Tendance nette = au moins 4 fois sur 5. Une couleur sort plus souvent qu'une douzaine : à égalité, la plus rare passe devant.
+ // Tendance nette = au moins 4 fois sur 5, sauf pour Couleurs. Une couleur sort plus souvent qu'une douzaine : à égalité, la plus rare passe devant.
  // Le robot ne propose que des mises simples : la mise totale ne monte jamais à cause d'une tendance.
- const tip=[['douz',zc,`La douzaine ${zt} est sortie ${zc} fois sur 5.`,zc*2+1],['col',kc,`La colonne ${k} est sortie ${kc} fois sur 5.`,kc*2+.9],['coul',cc,`Le ${cn.toLowerCase()} est sorti ${cc} fois sur 5.`,cc*2]].filter(x=>x[1]>=4&&permis('strat',x[0])).sort((a,b)=>b[3]-a[3])[0];
+ const tip=[['douz',zc,`La douzaine ${zt} est sortie ${zc} fois sur 5.`,zc*2+1],['col',kc,`La colonne ${k} est sortie ${kc} fois sur 5.`,kc*2+.9],['coul',cc,`Le ${cn.toLowerCase()} est sorti ${cc} fois sur 5.`,cc*2]].filter(x=>x[1]>=4&&x[0]!==s.strat&&permis('strat',x[0])).sort((a,b)=>b[3]-a[3])[0];
  const net=n=>bets.reduce((a,b)=>a+(b.n.includes(n)?b.m*b.p:-b.m),0),cover=[...new Set(bets.flatMap(b=>b.n))].sort((a,b)=>a-b),w=cover.map(net);
- return{h,l5,zt,zc,cn,cc,go:{num:two,coul:cc>=4,douz:zc>=4,col:kc>=4,jb:jc===5,t32:cc>=4}[s.strat],tip,say,how,cover,net,stake:bets.reduce((a,b)=>a+b.m,0),lo:Math.min(...w),hi:Math.max(...w)}}
+ return{serie,h,l5,zt,zc,cn,cc,go:{num:two,coul:suite,douz:zc>=4,col:kc>=4,jb:jc===5,t32:cc>=4}[s.strat],tip,say,how,cover,net,stake:bets.reduce((a,b)=>a+b.m,0),lo:Math.min(...w),hi:Math.max(...w)}}
 const opts={table:()=>Object.entries(T).map(([k,v])=>[k,v[0],v[1]]),strat:()=>Object.entries(S).map(([k,v])=>[k,...v]),prog:()=>Object.entries(P).map(([k,v])=>[k,v[0],v[1]()+'<br><em>'+v[2]+'</em>']),
  cov:()=>Object.entries(C).map(([k,n])=>{const g=(T[s.table][2]+1-n)*s.base;return[k,`${k} % (${n} numéros)`,`Sort environ ${k/10} fois sur 10. À ${F(s.base)} € : ${eur(g)} si ça sort, ${eur(-n*s.base)} sinon`]})};
 const arrow='<svg width="16" height="10" viewBox="0 0 16 10" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M2 2l6 6 6-6"/></svg>';
@@ -59,7 +61,10 @@ function draw(){
  $('hist').innerHTML=d.h.slice(0,18).map(ball).join('')+vide(18-d.h.length);$('five').innerHTML=d.l5.map(ball).join('')+vide(5-d.l5.length);
  for(const[i,v,l]of[['l',s.max,L],['b',s.base,M]]){const c=$(i+'v');if(c!==document.activeElement)c.value=F(v)+' €';c.parentNode.classList.toggle('gros',v>=1e4);$(i+'m').disabled=v<=l[0];$(i+'p').disabled=v>=l.at(-1)}
  $('lh').textContent=s.max>1000?'Je peux tout perdre':'Pour toute ma partie';$('bh').textContent={num:'Sur chaque numéro',jb:'Multipliée par 20',t32:'Multipliée par 5'}[s.strat]||'À chaque tour';
- $('tz').textContent=`${d.zt} (${d.zc} sur 5)`;$('tc').textContent=`${d.cn} (${d.cc} sur 5)`;
+ const sc=s.strat==='coul';
+ // Couleurs : la plus longue série de l'historique affiché. C'est un constat, pas une prévision.
+ let lg=0,lc='';d.h.slice(0,18).reduce((a,n)=>{const c=col(n),k=c!=='Z'&&c===a[0]?a[1]+1:c==='Z'?0:1;if(k>lg){lg=k;lc=c}return[c,k]},['',0]);
+ $('tzl').textContent=sc?'Plus longue série récente':'Zone dominante';$('tz').textContent=sc?`${lc==='R'?'Rouge':'Noir'} (${lg} de suite)`:`${d.zt} (${d.zc} sur 5)`;$('tcl').textContent=sc?'Série en cours':'Couleur dominante';$('tc').textContent=sc?d.h[0]?`${RED.has(d.h[0])?'Rouge':'Noir'} (${d.serie} de suite)`:'Zéro':`${d.cn} (${d.cc} sur 5)`;
  const safe=s.prog==='flat'&&(fix||s.cov<=60);
  $('mode').style.visibility=s.real?'hidden':'';$('mode').innerHTML=safe?s.own||!fix&&s.cov!==60?'Ta stratégie, réglage prudent':'Réglage choisi par le robot':'<button class="lk" id="reset">Revenir au réglage prudent</button>';
  $('say').textContent=d.say;$('how').textContent=d.how;

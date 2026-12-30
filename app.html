@@ -80,7 +80,7 @@ dialog{background:var(--ink);color:#16241b;border:0;border-radius:14px;padding:2
 <section><div class="hh"><h2>Historique des tirages <span>le plus récent à gauche</span></h2></div><div id="hist"></div></section>
 <div class="g">
 <section><h2>Tendance du moment <span>(5 derniers tirages)</span></h2><div id="five"></div>
-<dl><div><dt>Zone dominante</dt><dd id="tz"></dd></div><div><dt>Couleur dominante</dt><dd id="tc"></dd></div></dl>
+<dl><div><dt id="tzl">Zone dominante</dt><dd id="tz"></dd></div><div><dt id="tcl">Couleur dominante</dt><dd id="tc"></dd></div></dl>
 <div id="prev"><h2>Tour précédent <span id="pn"></span></h2><div class="act"><button class="b" id="bet"></button><div id="msg" role="status"></div></div></div></section>
 <section id="card"><div class="top"><h2>Le conseil du robot</h2><div id="sh"><span id="sht"></span><button class="lk" id="shb"></button><button class="lk" id="shc">Partager mon écran</button></div></div>
 <div id="sig" role="status"><strong id="sigt"></strong><span id="sigw"></span></div>
@@ -104,7 +104,7 @@ dialog{background:var(--ink);color:#16241b;border:0;border-radius:14px;padding:2
 <p><strong>5. Mon budget de jeu :</strong> la somme que je prévois pour ma partie. Je peux la perdre en entier. Quand elle est perdue, le robot affiche Stop.</p>
 <p>Au départ, le robot choisit un réglage prudent. Je peux tout modifier.</p>
 <h3>Le robot suit la tendance</h3>
-<p>À chaque tirage, il regarde les 5 derniers numéros. Si une couleur, une douzaine ou une colonne est sortie au moins 4 fois sur 5, il me propose cette stratégie. J'accepte ou je garde la mienne.</p>
+<p>À chaque tirage, il regarde les 5 derniers numéros. Si une couleur, une douzaine ou une colonne est sortie au moins 4 fois sur 5, il me propose cette stratégie. J'accepte ou je garde la mienne. Si je joue les Couleurs, il est plus rapide : deux fois de suite la même couleur suffisent.</p>
 <p>Après mon choix, il ne propose rien d'autre pendant 5 tirages. Si la tendance s'arrête, il affiche Attends : je ne mise pas. Il ne me demande jamais de miser plus.</p>
 <h3>Je lis le signal</h3>
 <p><strong>Joue :</strong> la tendance est nette. <strong>Attends :</strong> elle ne l'est pas. <strong>Stop :</strong> mon budget ne suffit plus. Pour Attends et Stop, le robot n'affiche pas de mise. Avec Attends, je peux cliquer sur « Jouer quand même » : il me montre la mise pour ce tour. Avec Stop, non.</p>
