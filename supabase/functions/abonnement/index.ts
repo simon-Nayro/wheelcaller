@@ -1,6 +1,6 @@
 // « Mon abonnement » : démarrer, changer de formule, annuler, pause d'un mois, carte.
 import {
-  abonnementStripe, couponPremierMois, ErreurStripe, lire, type Obj, paiement, prix, profil, Refus, SB,
+  abonnementStripe, couponPremierMois, ErreurStripe, lienRelance, lire, type Obj, paiement, prix, profil, Refus, SB,
   service, site, stripe, synchronise, tarif, VIVANT,
 } from "../_shared/commun.ts";
 
@@ -23,7 +23,10 @@ export const handler = service(async (req, c: Obj) => {
   const p = await profil(`id=eq.${(await r.json()).id}`);
   if (!p) throw new Refus("connexion");
 
-  if (c.action === "demarrer") return { url: await paiement(p, c.pack, c.code, site(req)) };
+  if (c.action === "demarrer") {
+    const lien = await lienRelance(c.jeton);
+    return { url: await paiement(p, c.pack, c.code, site(req), lien?.user === p.id ? lien?.essai_jours : undefined) };
+  }
   if (!VIVANT.includes(p.statut)) throw new Refus("pas_abonne");
 
   const id = p.stripe_subscription_id;
