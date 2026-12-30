@@ -234,7 +234,7 @@ async function demarrer(sur){
       if(!ligne&&sans%3) { sans++; return; }
       const d=x.getImageData(0,0,W1,H1); let r=lire(d,ligne);
       // De temps en temps, on revérifie que la ligne commence bien au dernier tirage.
-      if(r&&ligne&&++tours%25===0){ const t=lire(d); if(t&&Math.abs(t.ligne.cx-ligne.cx)>ligne.pas*.5&&t.sur>=r.sur){ r=t; suivi=new Suivi(); } }
+      if(r&&ligne&&++tours%25===0){ const t=lire(d); if(t&&Math.abs(t.ligne.cx-ligne.cx)>ligne.pas*.5&&t.sur>=r.sur)r=t; }
       if(r){ ligne=r.ligne; sans=0; prevenu=false; const e=suivi.voir(r.nombres); if(e) sur(e); }
       else { ligne=null; if(++sans>15&&!prevenu){ prevenu=true; sur({type:'cherche'}); } }
     } finally { occupe=false; }
