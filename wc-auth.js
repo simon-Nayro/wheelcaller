@@ -75,6 +75,7 @@ const WC_REFUS = {
   code_avec_offre: "Un code promo ne s'ajoute pas au mois offert.",
   formule_inconnue: "Choisis une formule.",
   deja_abonne: "Tu as déjà une formule en cours.",
+  compte_bloque: "Tu as déjà renoncé deux fois à ton contrat : un nouvel abonnement n'est plus possible.",
   pas_abonne: "Tu n'as pas de formule en cours.",
   meme_formule: "C'est déjà ta formule.",
   paiement_a_regler: "Ton dernier paiement a été refusé. Règle-le d'abord.",

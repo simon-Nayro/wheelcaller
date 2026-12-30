@@ -167,6 +167,7 @@ export function couponPromo(reduction: number, mois: number, l: Langue) {
 // Page de paiement Stripe. Essai une seule fois par compte ; ensuite le premier mois est payé tout de suite.
 export async function paiement(p: Obj, pack: unknown, code: unknown, retour: string, jours = ESSAI_JOURS, connecte = false): Promise<string> {
   if (VIVANT.includes(p.statut)) throw new Refus("deja_abonne");
+  if (await rpc("abonnement_interdit", { p_user: p.id })) throw new Refus("compte_bloque");
   const t = await tarif(pack), l = langueDe(p);
   const essai = !p.essai_utilise;
   // Un seul cadeau à la fois (Simon, 30/12/2026) : avec le mois offert, ni premier mois réduit ni code promo.
