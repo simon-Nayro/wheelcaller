@@ -260,6 +260,8 @@ const WC_EN={
 "{0} % ({1} numéros)":"{0}% ({1} numbers)","Sort environ {0} fois sur 10. À {1} € : {2} si ça sort, {3} sinon":"Comes up about {0} {0|time|times} out of 10. At €{1}: {2} if it does, {3} if not",
 "Avec la formule {0}":"With the {0} plan","Reconnue par le robot":"Recognised by the robot","Décidée par la stratégie":"Set by the strategy",
 "Je peux tout perdre":"I could lose it all","Sur chaque numéro":"On each number","20 jetons en tout":"20 chips in all","5 jetons en tout":"5 chips in all",
+"Multiplicateurs":"Multipliers","Multiplicateurs :":"Multipliers:","Le plus souvent":"Most often","Le plus gros":"Biggest","sur les tables Lightning, ceux qui sont déjà tombés. C'est le passé, pas une prévision : le robot n'en tient pas compte.":"on Lightning tables, those that have already come up. That is the past, not a forecast: the robot does not use it.",
+"au dernier tour":"last round","il y a {0} tour{1}":"{0} round{1} ago","({0} tour{1} lu{2}, pas une prévision)":"({0} round{1} read, not a forecast)","{0} ({1} fois chacun)":"{0} ({1} times each)","{0} ({1} fois, {2})":"{0} ({1} times, {2})","{0}x sur le {1} ({2})":"{0}x on {1} ({2})",
 "Plus longue série récente":"Longest recent streak","{0} ({1} de suite)":"{0} ({1} in a row)","{0} ({1} sur 5)":"{0} ({1} of 5)","Série en cours":"Current streak","Zéro":"Zero",
 "Ta stratégie, réglage prudent":"Your strategy, cautious setting","Réglage choisi par le robot":"Setting chosen by the robot","Revenir au réglage prudent":"Back to the cautious setting",
 "Tu préfères des numéros ?":"Prefer numbers?","À la place de la case, les {0} derniers {1}s :":"Instead of the box, the last {0} {1} numbers:",

@@ -7,7 +7,7 @@ const NIVEAUX=['starter','pro','elite'],NOMS={starter:'Starter',pro:'Pro',elite:
 const OUVRE={strat:{douz:'pro',col:'pro',jb:'elite',t32:'elite'},cov:{70:'pro',80:'pro',90:'pro'},prog:{dal:'pro',par:'elite',fib:'elite'}};
 let niveau='starter',cle='',lecteur=null,open='';
 const permis=(k,v)=>NIVEAUX.indexOf(OUVRE[k]?.[v]||'starter')<=NIVEAUX.indexOf(niveau);
-const NEUF={table:'speed',strat:'num',cov:20,v:2,prog:'flat',base:1,max:300,h:[],step:0,wins:0,ses:0,sh:'off',perdu:0,on:0,last:null,own:0,kept:0,non:[],force:0,ajout:null,vu:0,real:null};
+const NEUF={table:'speed',strat:'num',cov:20,v:2,prog:'flat',base:1,max:300,h:[],step:0,wins:0,ses:0,sh:'off',perdu:0,on:0,last:null,own:0,kept:0,non:[],force:0,ajout:null,vu:0,nb:0,mu:[],real:null};
 let s={...NEUF};
 const seq=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i),ALL=seq(1,36);
 const T={speed:['Speed Roulette','Tirages rapides',35],lightning:['Lightning Roulette','Un numéro simple paie 29 fois, pas 35',29],xxxtreme:['XXXtreme Lightning','Un numéro simple paie 19 fois, pas 35',19],immersive:['Immersive Roulette','Roulette classique filmée de près',35],gold:['Gold Saloon','Roulette classique',35],prive:['Salon Privé','Roulette classique, mises plus élevées',35]};
@@ -92,9 +92,19 @@ function draw(){
  $('prev').style.visibility=s.last?'':'hidden';
  if(s.last){const w=s.last.v>0;$('pn').textContent=tr`le ${s.last.n} est sorti`;$('msg').className=s.on?w?'won':'lost':'';$('msg').textContent=s.on?w?tr`Gagné : ${eur(s.last.v)}`:tr`Perdu : ${eur(s.last.v)}`:tr('Pas joué ? Ne clique pas.')}
  $('warn').textContent=!no&&d.hi<=0?tr('Attention : sur cette table, tu perds même si un numéro sort.'):'';
- etat(d.h.length);
+ multis();etat(d.h.length);
  $('ses').textContent=s.ses<0?tr`${F(-s.ses)} € perdus`:tr`${F(s.ses)} € gagnés`;$('ses').className=s.ses<0?'neg':'pos';
  garde()}
+// Multiplicateurs déjà tombés à cette table : un constat affiché au joueur, jamais utilisé par le conseil.
+const ilya=t=>{const n=s.nb-t;return n<1?tr('au dernier tour'):tr`il y a ${n} tour${n>1?'s':''}`};
+function multis(){
+ const on=/^(lightning|xxxtreme)$/.test(s.table);$('mul').hidden=!on;document.querySelector('.g').classList.toggle('mx',on);if(!on)return;
+ const nb={},der={},k=s.mu.length;let gros=null;
+ for(const{t,m}of s.mu)for(const[n,x]of m){nb[n]=(nb[n]||0)+1;der[n]??=t;if(x&&x>(gros?.x||0))gros={n,x,t}}
+ const max=Math.max(0,...Object.values(nb)),top=Object.keys(nb).filter(n=>nb[n]===max).sort((a,b)=>der[b]-der[a]);
+ $('mun').textContent=k?tr`(${k} tour${k>1?'s':''} lu${k>1?'s':''}, pas une prévision)`:'';
+ $('mus').textContent=max<2?tr('Pas encore'):top.length>1?tr`${top.slice(0,3).join(', ')} (${max} fois chacun)`:tr`${top[0]} (${max} fois, ${ilya(der[top[0]])})`;
+ $('mug').textContent=gros?tr`${F(gros.x)}x sur le ${gros.n} (${ilya(gros.t)})`:tr('Pas encore')}
 // Sans tirages sûrs, le robot ne donne aucun signal : il dit ce qui lui manque.
 const VIEUX=15e4;let perime=0;setInterval(()=>{const p=s.sh==='on'&&!s.real&&Date.now()-s.vu>VIEUX?1:0;if(p!==perime){perime=p;draw()}},5000);
 function etat(n){
@@ -114,7 +124,7 @@ function etat(n){
  $('force').hidden=$('tip').hidden=$('nums').hidden=$('res').hidden=$('alt').hidden=true;$('warn').textContent='';$('how').className='k';
  $('sig').className=e[0];$('sigt').textContent=e[1];$('sigw').textContent=e[2];$('say').textContent=e[3];$('how').textContent=e[4];$('d1').textContent=e[5];$('d1').hidden=!e[5];$('d2').hidden=!e[6]}
 
-function tirage(n){s.force=s.kept=0;s.last=s.h.length>=5?{n,v:calc().net(n)}:null;s.on=0;s.h=[n,...s.h].slice(0,60);const v=calc().vu.map(x=>x[4]);s.non=s.non.filter(x=>v.includes(x));s.vu=Date.now()}
+function tirage(n){s.force=s.kept=0;s.last=s.h.length>=5?{n,v:calc().net(n)}:null;s.on=0;s.nb++;s.h=[n,...s.h].slice(0,60);const v=calc().vu.map(x=>x[4]);s.non=s.non.filter(x=>v.includes(x));s.vu=Date.now()}
 // Pendant un exemple, la vraie partie continue de s'enregistrer derrière.
 function vraie(f){if(!s.real){f();return draw()}const ex=s;s=ex.real;f();garde();ex.real=s;s=ex}
 // « J'ai misé » porte sur le tour précédent : le robot connaît son conseil et le numéro sorti, il en déduit gagné ou perdu.
@@ -126,7 +136,7 @@ function bet(){if(s.on){Object.assign(s,s.back);s.on=0;return draw()}
 function redo(){s.step=s.wins=0;if(s.on)s.back={...s.back,step:0,wins:0};if(s.last)s.last.vieux=1}
 function set(k,v){if(!permis(k,v))return;s[k]=k==='cov'?+v:v;
  if(k==='strat'){s.force=0;s.cov=20;s.prog='flat';s.own=1;s.kept=0}
- if(k==='table'){s.reconnue=0;s.force=s.kept=0;s.non=[];if(s.sh!=='on'){s.h=[];s.last=null;s.on=0;if(s.sh==='stop')s.sh='off'}}
+ if(k==='table'){s.reconnue=0;s.force=s.kept=0;s.non=[];if(s.sh!=='on'){s.h=[];s.mu=[];s.last=null;s.on=0;if(s.sh==='stop')s.sh='off'}}
  if(k!=='cov')redo()}
 
 document.addEventListener('click',e=>{const dd=e.target.closest('.dd'),o=e.target.closest('.menu button'),f=e.target.closest('.f');
@@ -146,9 +156,9 @@ for(const[i,k,l]of[['b','base',M],['l','max',L]]){const c=$(i+'v');
  // « 30.000 » vaut 30 000 ; les centimes sont ignorés ; un texte sans chiffre ne change rien.
  c.onblur=()=>{const v=parseInt(c.value.replace(/[.,](?=\d{3}(\D|$))/g,'').split(/[.,]/)[0].replace(/\D/g,''),10),n=v?Math.min(l.at(-1),Math.max(l[0],v)):s[k];if(n!==s[k])regle(k,n);else draw()}}
 // Trois exemples : chacun remet des réglages simples pour que son signal s'affiche à coup sûr.
-const X={go:{ses:12,h:[14,23,30,14,17]},wait:{ses:4,h:[5,20,33,10,14]},stop:{ses:-300,h:[31,0,26,8,29]}},rest=[28,36,0,12,5,33,17,26,3,9,31,20,11];
+const X={go:{ses:12,h:[14,23,30,14,17]},wait:{ses:4,h:[5,20,33,10,14]},stop:{ses:-300,h:[31,0,26,8,29]}},rest=[28,36,0,12,5,33,17,26,3,9,31,20,11],XM=[[[8,100],[21,50]],[[17,200],[30,50],[4,100]],[[11,50]],[[17,100],[26,500]],[[2,50],[33,150]],[[17,50],[9,100]]].map((m,i)=>({t:-i,m}));
 document.querySelector('.ex').onclick=e=>{const x=X[e.target.dataset.x];if(!x)return;open='';
- s={...NEUF,table:s.table,strat:x===X.stop||s.strat==='num'?s.strat:'num',ses:x.ses,h:[...x.h,...rest],sh:'on',real:s.real||s};
+ s={...NEUF,table:s.table,strat:x===X.stop||s.strat==='num'?s.strat:'num',ses:x.ses,h:[...x.h,...rest],mu:XM,sh:'on',real:s.real||s};
  s.last={n:s.h[0],v:calc(1).net(s.h[0])};draw()};
 $('home').onclick=()=>{s=s.real;draw();document.querySelector('.ex button').focus()};
 $('help').onclick=()=>$('dh').showModal();$('dhx').onclick=()=>$('dh').close();
@@ -166,11 +176,13 @@ const part=()=>{$('pm').textContent=navigator.mediaDevices?.getDisplayMedia?'':t
 function lu(e){
  if(e.type==='debut'){const h=e.tirages.filter(n=>n!==null);s.perdu=0;s.ajout=null;s.vu=Date.now();
   if(h.slice(0,8).join()===s.h.slice(0,8).join())return;
-  s.h=h;s.last=null;s.on=s.force=0;s.non=[]}
+  s.h=h;s.last=null;s.on=s.force=0;s.non=[];s.mu=[]}
  if(e.type==='tirages'){const t=e.tirages.filter(n=>n!==null).reverse();if(s.ajout!==null&&t[0]===s.ajout)t.shift();s.ajout=null;s.perdu=0;t.forEach(tirage)}
  if(e.type==='complete'&&s.ajout===null)s.h=e.tirages.filter(n=>n!==null);
  // La table se reconnaît à ses multiplicateurs : les gains affichés doivent être les siens.
- if(e.type==='table'&&s.table!==e.table){s.table=e.table;s.reconnue=1;s.force=0;redo()}
+ if(e.type==='table'&&s.table!==e.table){s.table=e.table;s.reconnue=1;s.force=0;s.mu=[];redo()}
+ // Un tour lu avec ses numéros multipliés, envoyé juste après son tirage : m = [[numéro, valeur ou null], ...].
+ if(e.type==='multis'&&e.m?.length)s.mu=[{t:s.nb,m:e.m},...s.mu].slice(0,60);
  if(e.type==='cherche')s.perdu=1;
  if(e.type==='vu')s.perdu=0;
  if(e.type==='fin'){lecteur=null;s.sh='stop';s.perdu=s.force=0}}
@@ -178,7 +190,7 @@ $('shc').onclick=part;$('pno').onclick=()=>$('dp').close();
 $('pgo').onclick=async()=>{$('pgo').disabled=true;
  try{let moi;const l=await WCLecture.demarrer(e=>{if(!moi||moi===lecteur)vraie(()=>lu(e))});
   coupe();lecteur=moi=l;$('dp').close();
-  s.sh='on';s.perdu=0;s.ajout=null;if(Date.now()-s.vu>6e5){s.h=[];s.last=null}nouvelle();draw();$('shb').focus()}
+  s.sh='on';s.perdu=0;s.ajout=null;if(Date.now()-s.vu>6e5){s.h=[];s.mu=[];s.last=null}nouvelle();draw();$('shb').focus()}
  catch(e){console.error(e);$('pm').textContent=tr('Le partage n\'a pas démarré. Clique sur « Continuer » et choisis la fenêtre de ta table.')}
  $('pgo').disabled=false};
 $('d1').onclick=()=>s.sh==='man'?pad():part();
@@ -194,7 +206,7 @@ function ouvrir(c){
  if(!cle){cle='wc_partie_'+c.id;try{const g=JSON.parse(localStorage.getItem(cle))||{};if(g.v!==2&&g.cov===60)g.cov=20;s={...NEUF,...g,v:2,non:Array.isArray(g.non)?g.non:[],real:null}}catch{s={...NEUF}}
   if(s.sh==='on')s.sh='stop';s.perdu=0;
   // Des tirages trop vieux ne disent plus rien de la table.
-  if(Date.now()-s.vu>9e5){s.h=[];s.last=null;s.on=0;s.sh='off'}
+  if(Date.now()-s.vu>9e5){s.h=[];s.mu=[];s.last=null;s.on=0;s.sh='off'}
   nouvelle();
   const v='wc_aide_'+c.id;if(!localStorage.getItem(v)){localStorage.setItem(v,'1');$('dh').showModal()}}
  for(const k of['strat','cov','prog'])if(!permis(k,s[k]))s[k]=NEUF[k];
