@@ -5,6 +5,16 @@ verify_jwt = true
 [functions.stripe-webhook]
 verify_jwt = false
 
+[functions.inscription]
+verify_jwt = true
+
+[functions.abonnement]
+verify_jwt = true
+
+# Appelée par la base toutes les heures, protégée par RAPPELS_SECRET.
+[functions.rappels]
+verify_jwt = false
+
 # Réglages à reproduire dans le projet en ligne (voir README, étape 2).
 [auth]
 minimum_password_length = 8
@@ -13,5 +23,5 @@ minimum_password_length = 8
 enable_confirmations = true
 
 [auth.email.template.confirmation]
-subject = "Valide ton email WheelCaller"
+subject = "Bienvenue sur WheelCaller, confirme ton email"
 content_path = "./supabase/templates/confirmation.html"

@@ -1,29 +1,60 @@
-# Mise en service (dans cet ordre)
+# Comptes, abonnements et paiements
 
-**Uniquement sur le projet Supabase « wheelcaller » (référence `wpcvyylroslglcexlffp`), jamais sur un autre
-projet de la même organisation.** Avant l'étape 3 : relever les tables, colonnes et politiques existantes, les comparer
-à la migration, et obtenir l'accord de Simon. La migration remplace les politiques d'accès des anciennes tables
-(copie gardée dans `private.policies_backup`) ; elle n'efface aucune donnée.
+**Uniquement sur le projet Supabase « wheelcaller » (référence `wpcvyylroslglcexlffp`), jamais sur un autre.**
 
-1. **Vérifier les payeurs** : dans Stripe, noter les emails qui ont un abonnement actif et leur pack.
-2. **Supabase > Authentication** : « Confirm email » activé, longueur minimale du mot de passe à 8,
-   Site URL `https://wheelcaller.com`, et dans Redirect URLs `/app.html**` et `/index.html**` pour chaque domaine.
-   « Confirm email » est obligatoire : sans lui, une adresse inventée suffit pour entrer.
-   Email « Confirm signup » : objet « Valide ton email WheelCaller », contenu `templates/confirmation.html`.
-   Régler l'envoi des emails par Brevo (SMTP) : l'envoi intégré de Supabase est très limité.
-3. **Base** : lancer `migrations/20261229120000_comptes_securises.sql` dans un nouvel onglet SQL.
-   À partir d'ici, l'ancienne version du site ne permet plus de se connecter.
-4. **Fonctions** : déployer `read-wheel` et `stripe-webhook`, puis ajouter les secrets
-   `ANTHROPIC_API_KEY` (une nouvelle clé), `STRIPE_SECRET_KEY` (clé restreinte, lecture des Checkout Sessions)
-   et `STRIPE_WEBHOOK_SECRET`.
-5. **Stripe** : créer un webhook vers `https://wpcvyylroslglcexlffp.supabase.co/functions/v1/stripe-webhook`
-   avec les événements `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
-   `customer.subscription.updated`, `customer.subscription.deleted`.
-   Redirection des Payment Links : `https://wheelcaller.com/app.html?payment_success=true`.
-6. **Site** : fusionner la branche (Vercel met en ligne automatiquement).
-7. **Admin** : créer son compte sur le site, confirmer l'email, puis lancer `manuel/1_nommer_admin.sql`.
-8. **Payeurs actuels** : dans l'admin, leur redonner leur pack. Il s'appliquera quand ils recréeront leur compte.
-   Renseigner aussi leur identifiant d'abonnement Stripe, sinon une résiliation ne sera pas suivie.
-9. Tout vérifier, puis seulement lancer `manuel/2_nettoyage_definitif.sql` (irréversible).
+## Pour les pages du site
 
-Les utilisateurs existants doivent recréer leur compte avec le même email et un nouveau mot de passe.
+Dans `wc-auth.js` : `wcInscription`, `wcCodePromo`, `wcChangerEmail`, `wcRenvoyerEmail`, `wcCompte`, `wcAbonnement`,
+`wcTarifs`, `wcFactures`. Les montants sont en **centimes**. En cas de refus, la réponse contient `erreur` (code) et
+`message` (phrase à afficher).
+
+`wcCompte()` (fonction SQL `mon_compte`) renvoie :
+
+| Champ | Sens |
+|---|---|
+| `statut` | `inscrit` (sans carte), `essai`, `abonne`, `pause` (prévue ou en cours), `impaye`, `parti`, `offert` (accès donné par l'admin) |
+| `acces` | l'écran de jeu est ouvert ou non : **seule valeur à utiliser pour ouvrir ou fermer** |
+| `niveau` | formule ouverte maintenant (`elite` pendant l'essai, `null` sans accès) |
+| `pack`, `pack_suivant` | formule, et formule choisie pour le prochain paiement |
+| `essai_fin`, `essai_utilise` | fin de l'essai ; un seul essai par compte |
+| `prochain_paiement`, `prochain_montant` | date et centimes, réductions comprises |
+| `annule`, `acces_fin` | annulé, et date de fermeture |
+| `pause_debut`, `pause_fin` | dates de la pause |
+| `code_promo`, `carte_fin`, `is_admin`, `email` | |
+
+`wcAbonnement(action, {…})` : `demarrer` {pack, code} et `carte` renvoient `{url}` ; `changer` {pack}, `annuler`,
+`reprendre`, `pause`, `arreter_pause` renvoient `{ok}` (relire ensuite `wcCompte()`). `arreter_pause` pendant une pause
+commencée fait payer un nouveau mois tout de suite : le dire avant de confirmer.
+Retour de la page de carte : `index.html?inscription=ok` ou `?inscription=annulee`.
+
+Admin (`is_admin` obligatoire) :
+- `sb.rpc('admin_list_users')` : joueurs, avec les champs ci-dessus et `partenaire`. Paiements d'un joueur :
+  `sb.from('paiements').select('*').eq('user_id', id)` (`montant`, `rembourse`, `statut` = `paye` ou `refuse`, `le`, `facture`).
+- `sb.rpc('admin_revenus')` : `encaisse_ce_mois`, `prevu_mois_prochain`, `essais_finis`, `essais_convertis`, `formules[]`, `mois[]`.
+- `promo_codes` : `code`, `discount` (1 à 90 %), `mois` (1 ou 3), `limit_uses`, `uses`, `active`, `partenaire_id`.
+  Un code sans `mois` ne marche pas : c'est le cas des anciens.
+- `partenaires` : `nom`, `slug`, `type` (`part` ou `fixe`), `paliers` (`[{"des":1,"taux":20},…]`), `duree_mois`, `montant`, `actif`.
+  `sb.rpc('admin_partenaires', {p_mois})` y ajoute `inscrits`, `amenes` (ont payé au moins un mois), `abonnes`, `taux`, `a_payer`.
+  Lien d'un partenaire : `https://wheelcaller.com/?ref=slug`.
+
+## Mise en service (dans cet ordre, avec l'accord de Simon à chaque étape)
+
+1. **Base** : `20261230105949_comptes_securises` est installée. Installer `20261230130000_abonnements`.
+2. **Stripe, d'abord en mode test** : clé restreinte en écriture sur Checkout Sessions, Customers, Subscriptions, Prices,
+   Products, Coupons, Billing Portal, et en lecture sur Invoices, Invoice Payments et PaymentMethods. Les prix et réductions se créent seuls.
+   Enregistrer une fois les réglages du « Customer portal ». Laisser éteint l'email de fin d'essai de Stripe (le nôtre le remplace).
+   Couper les anciens liens de paiement.
+3. **Fonctions** : déployer `inscription`, `abonnement`, `stripe-webhook`, `rappels` avec les secrets `STRIPE_SECRET_KEY`,
+   `STRIPE_WEBHOOK_SECRET`, `BREVO_API_KEY`, `EMAIL_EXPEDITEUR`, `RAPPELS_SECRET`, et `SITES` pour une adresse de test.
+   `read-wheel` seulement si la lecture de l'écran en a besoin.
+4. **Webhook Stripe** vers `/functions/v1/stripe-webhook` : `checkout.session.completed`, `customer.subscription.created`,
+   `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`,
+   `charge.refunded`, `customer.updated`.
+5. **Supabase > Authentication** : « Confirm email » activé, mot de passe de 8 caractères minimum, Site URL
+   `https://wheelcaller.com`, Redirect URLs `/app.html**` et `/index.html**` pour chaque domaine, envoi par Brevo (SMTP),
+   email « Confirm signup » = `templates/confirmation.html` (objet dans `config.toml`).
+6. **Rappels** : `manuel/3_rappels.sql`.
+7. **Essai complet en mode test** (horloges de test Stripe) : inscription, premier mois à prix réduit, code promo, changement
+   de formule, pause et reprise, paiement refusé, annulation, remboursement. Puis passer aux clés réelles.
+8. **Site** : fusionner (Vercel met en ligne tout seul). Créer le compte de Simon, puis `manuel/1_nommer_admin.sql`.
+9. Tout vérifier, puis seulement `manuel/2_nettoyage_definitif.sql` (irréversible).

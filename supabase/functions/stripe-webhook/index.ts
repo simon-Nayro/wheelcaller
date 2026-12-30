@@ -1,15 +1,5 @@
-// Seul endroit qui donne ou retire un pack payant, après vérification de la signature Stripe.
-// Secrets : STRIPE_WEBHOOK_SECRET, STRIPE_SECRET_KEY (clé restreinte, lecture des Checkout Sessions).
-const URL_ = Deno.env.get("SUPABASE_URL")!;
-const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-
-const PACKS: Record<string, string> = {
-  price_1TU7QrJFY5pNVb1ZcNyerWwO: "starter",
-  price_1TU7RWJFY5pNVb1ZGugPsWZz: "pro",
-  price_1TU7S2JFY5pNVb1ZLl4VhhvE: "elite",
-  price_1TU7SVJFY5pNVb1Zy2TOHYry: "vip",
-};
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+// Seul endroit qui ouvre ou ferme un accès payant, après vérification de la signature Stripe.
+import { couponPremierMois, couponPromo, type Obj, rpc, sb, SITES, stripe, synchronise, tarif } from "../_shared/commun.ts";
 
 export async function validSignature(body: string, header: string, secret: string, now = Date.now() / 1000) {
   const parts = header.split(",").map((p) => p.trim().split("="));
@@ -25,14 +15,86 @@ export async function validSignature(body: string, header: string, secret: strin
   return false;
 }
 
-async function rpc(name: string, args: unknown) {
-  const r = await fetch(`${URL_}/rest/v1/rpc/${name}`, {
-    method: "POST",
-    headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, "Content-Type": "application/json" },
-    body: JSON.stringify(args),
+const jour = (s: number) => new Date(s * 1000).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
+const euros = (c: number) => (c / 100).toFixed(2).replace(".", ",") + " €";
+
+// Email de confirmation et de bienvenue, envoyé seulement une fois la carte enregistrée.
+async function bienvenue(user: string, s: Obj, pack: string) {
+  const r = await sb(`/auth/v1/admin/users/${user}`);
+  if (!r.ok) throw new Error(`utilisateur ${r.status}`);
+  const u = await r.json();
+  if (u.email_confirmed_at) return;
+  const t = await tarif(pack);
+  const essai = s.status === "trialing";
+  const m = await sb(`/auth/v1/admin/users/${user}`, "PUT", {
+    user_metadata: {
+      wc_formule: t.nom, wc_essai_fin: essai ? jour(s.trial_end) : "",
+      wc_premier: euros(essai && t.premier_mois ? t.premier_mois : t.prix), wc_prix: euros(t.prix),
+    },
   });
-  if (!r.ok) throw new Error(`${name} ${r.status}`);
+  if (!m.ok) throw new Error(`données email ${m.status}`);
+  const e = await sb(`/auth/v1/resend?redirect_to=${encodeURIComponent(SITES[0] + "/app.html")}`, "POST", { type: "signup", email: u.email });
+  if (!e.ok && e.status !== 429) throw new Error(`email ${e.status}`); // 429 : déjà envoyé il y a moins d'une minute
 }
+
+async function traite(type: string, o: Obj, avant: Obj) {
+  if (type === "charge.refunded") {
+    const l = await stripe("GET", "invoice_payments", { "payment[type]": "payment_intent", "payment[payment_intent]": o.payment_intent });
+    if (l.data[0]) await rpc("stripe_remboursement", { p_facture: l.data[0].invoice, p_montant: o.amount_refunded });
+    return;
+  }
+  if (type === "customer.updated") {
+    // Nouvelle carte choisie sur la page Stripe : l'abonnement doit l'utiliser aussi.
+    const carte = o.invoice_settings?.default_payment_method;
+    if (!carte || !avant?.invoice_settings || !o.metadata?.wc_user) return;
+    for (const s of (await stripe("GET", "subscriptions", { customer: o.id, limit: 10 })).data) {
+      if (s.metadata?.wc_user) await stripe("POST", `subscriptions/${s.id}`, { default_payment_method: carte });
+    }
+    return;
+  }
+
+  const facture = type.startsWith("invoice.");
+  const id = type.startsWith("customer.subscription.") ? o.id
+    : facture ? o.parent?.subscription_details?.subscription ?? o.subscription : o.subscription;
+  if (!id) return;
+  const { s, etat, a } = await synchronise(id);
+  if (!a) return; // un autre produit du même compte Stripe
+  const m = s.metadata, user = m.wc_user;
+  if (etat === "double") {
+    console.error("abonnement en double, arrêté", id);
+    await stripe("DELETE", `subscriptions/${id}`);
+    return;
+  }
+
+  if (type === "checkout.session.completed") {
+    if (s.status === "trialing" && m.wc_essai && !m.wc_remise) {
+      const t = await tarif(a.pack);
+      if (t.premier_mois) {
+        await stripe("POST", `subscriptions/${id}`, { "discounts[0][coupon]": await couponPremierMois(t), "metadata[wc_remise]": 1 }, `remise-${id}`);
+        await synchronise(id);
+      }
+    }
+    await bienvenue(user, s, a.pack);
+  }
+
+  if (facture && o.amount_due > 0) {
+    const paye = type === "invoice.paid";
+    await rpc("stripe_paiement", { p_user: user, p: {
+      id: o.id, pack: a.pack, montant: paye ? o.amount_paid : o.amount_due, statut: paye ? "paye" : "refuse",
+      numero: o.number, facture: o.hosted_invoice_url,
+      le: new Date(1000 * (o.status_transitions?.paid_at ?? o.created)).toISOString(),
+    } });
+    // Le code promo commence après le premier mois à prix réduit.
+    if (paye && m.wc_promo && !m.wc_promo_ok) {
+      const c = await couponPromo(Number(m.wc_promo_reduction), Number(m.wc_promo_mois));
+      await stripe("POST", `subscriptions/${id}`, { "discounts[0][coupon]": c, "metadata[wc_promo_ok]": 1 }, `promo-${id}`);
+      await synchronise(id);
+    }
+  }
+}
+
+const SUIVIS = ["checkout.session.completed", "customer.subscription.created", "customer.subscription.updated",
+  "customer.subscription.deleted", "invoice.paid", "invoice.payment_failed", "charge.refunded", "customer.updated"];
 
 export async function handler(req: Request): Promise<Response> {
   const body = await req.text();
@@ -40,30 +102,9 @@ export async function handler(req: Request): Promise<Response> {
     return new Response("signature", { status: 400 });
   }
   const event = JSON.parse(body);
-  const o = event.data.object;
+  if (!SUIVIS.includes(event.type)) return new Response("ignoré");
   try {
-    if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
-      if (o.payment_status === "unpaid") return new Response("en attente");
-      const r = await fetch(`https://api.stripe.com/v1/checkout/sessions/${o.id}/line_items?limit=10`, {
-        headers: { Authorization: `Bearer ${Deno.env.get("STRIPE_SECRET_KEY")}` },
-      });
-      if (!r.ok) throw new Error(`stripe ${r.status}`);
-      const pack = (await r.json()).data.map((l: { price?: { id: string } }) => PACKS[l.price?.id ?? ""]).find(Boolean);
-      if (!pack) return new Response("autre produit"); // un autre produit du même compte Stripe
-      await rpc("stripe_paid", {
-        p_user: UUID.test(o.client_reference_id ?? "") ? o.client_reference_id : null,
-        p_email: o.customer_details?.email ?? o.customer_email ?? null,
-        p_pack: pack,
-        p_customer: o.customer ?? null,
-        p_subscription: o.subscription ?? null,
-      });
-    } else if (event.type === "customer.subscription.updated" || event.type === "customer.subscription.deleted") {
-      const pack = PACKS[o.items?.data?.[0]?.price?.id ?? ""];
-      if (!pack) return new Response("autre produit");
-      // past_due : Stripe relance encore le paiement, on ne coupe pas tout de suite.
-      const active = event.type.endsWith("updated") && ["active", "trialing", "past_due"].includes(o.status);
-      await rpc("stripe_subscription_changed", { p_subscription: o.id, p_pack: active ? pack : "free" });
-    }
+    await traite(event.type, event.data.object, event.data.previous_attributes);
   } catch (e) {
     console.error(event.type, e);
     return new Response("erreur", { status: 500 }); // Stripe renverra l'événement

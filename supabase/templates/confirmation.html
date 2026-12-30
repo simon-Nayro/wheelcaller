@@ -1,8 +1,11 @@
 <div style="background:#0d1f15;padding:32px 16px;font-family:Arial,Helvetica,sans-serif">
   <div style="max-width:480px;margin:auto;background:#12291c;border:1px solid #d4a843;border-radius:8px;padding:32px;color:#f4ecd8">
     <div style="font-size:20px;letter-spacing:3px;color:#d4a843;margin-bottom:24px">WHEELCALLER</div>
-    <p style="font-size:16px;line-height:1.6;margin:0 0 24px">Bienvenue ! Clique sur le bouton pour valider ton adresse email et activer ton compte.</p>
-    <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#d4a843;color:#0d1f15;text-decoration:none;font-weight:bold;padding:14px 28px;border-radius:4px">Valider mon email</a>
+    <p style="font-size:16px;line-height:1.6;margin:0 0 24px">Bienvenue ! Clique sur le bouton pour confirmer ton adresse et ouvrir ton écran de jeu.</p>
+    <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#d4a843;color:#0d1f15;text-decoration:none;font-weight:bold;padding:14px 28px;border-radius:4px">Confirmer mon email</a>
+    {{ if .Data.wc_formule }}<p style="font-size:14px;line-height:1.6;margin:24px 0 0">Ta formule : {{ .Data.wc_formule }}.<br>
+    {{ if .Data.wc_essai_fin }}Tout est ouvert gratuitement jusqu'au {{ .Data.wc_essai_fin }}. Ce jour-là, ton premier mois démarre à {{ .Data.wc_premier }}, puis {{ .Data.wc_prix }} par mois.{{ else }}{{ .Data.wc_prix }} par mois.{{ end }}<br>
+    Pour annuler : « Mon compte », puis « Mon abonnement ».{{ if .Data.wc_essai_fin }} Avant cette date, tu ne paies rien.{{ end }}</p>{{ end }}
     <p style="font-size:12px;line-height:1.6;color:#b8ad92;margin:24px 0 0">Tu n'as pas créé de compte WheelCaller ? Ignore cet email, le compte ne sera pas activé.</p>
   </div>
 </div>

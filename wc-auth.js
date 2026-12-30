@@ -6,6 +6,7 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 const WC_LINK_ERROR = /[#&?]error_code=/.test(location.hash + location.search);
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+// Ancien parcours (liens Stripe, wcSignUp, wcStripeUrl) : à retirer quand les nouvelles pages utilisent wcInscription.
 const STRIPE_LINKS = {
   starter: 'https://buy.stripe.com/9B67sM7Hy41qefe8x30ZW00',
   pro:     'https://buy.stripe.com/fZu28sbXO2Xm4EE4gN0ZW01',
@@ -138,3 +139,71 @@ sb.auth.onAuthStateChange(ev=>{
   };
   document.body ? show() : addEventListener('DOMContentLoaded', show);
 });
+
+// ─── Nouveau parcours : compte, puis carte, puis email ───────────────────────
+// Codes renvoyés par les fonctions « inscription » et « abonnement ».
+const WC_REFUS = {
+  email_invalide: "Cette adresse email n'est pas valable.",
+  mot_de_passe_court: "Le mot de passe doit avoir au moins 8 caractères.",
+  majeur: "Tu dois avoir 18 ans ou plus.",
+  compte_existe: "Un compte existe déjà avec cet email. Connecte-toi, ou choisis « Mot de passe oublié ».",
+  identifiants: "Email ou mot de passe incorrect.",
+  code_invalide: "Ce code promo n'est pas valable.",
+  formule_inconnue: "Choisis une formule.",
+  deja_abonne: "Tu as déjà une formule en cours.",
+  pas_abonne: "Tu n'as pas de formule en cours.",
+  meme_formule: "C'est déjà ta formule.",
+  paiement_a_regler: "Ton dernier paiement a été refusé. Règle-le d'abord.",
+  pause_impossible: "La pause est possible une fois ton premier mois commencé.",
+  pas_annule: "Ta formule n'est pas annulée.",
+  pas_en_pause: "Tu n'es pas en pause.",
+  carte_refusee: "Ta carte a été refusée. Change de carte, puis réessaie.",
+  trop_de_demandes: "Trop de demandes. Réessaie un peu plus tard.",
+  connexion: "Reconnecte-toi pour continuer.",
+};
+
+// Renvoie la réponse, avec .message prêt à afficher quand .erreur est présent.
+async function wcAppel(fonction, corps){
+  const { data, error } = await sb.functions.invoke(fonction, { body: corps });
+  if(error){ console.error(fonction, error); return { erreur:'technique', message:'Un problème est survenu. Réessaie.' }; }
+  return data.erreur ? { ...data, message: WC_REFUS[data.erreur] || 'Un problème est survenu. Réessaie.' } : data;
+}
+
+// Partenaire du lien wheelcaller.com/?ref=nom, gardé le temps de la visite.
+{
+  const ref = (new URLSearchParams(location.search).get('ref') || '').toLowerCase();
+  if(/^[a-z0-9-]{1,60}$/.test(ref)) sessionStorage.setItem('wc_ref', ref);
+}
+
+// { email, password, majeur, pack, code } -> {url} page de carte Stripe | {confirmer:true} carte déjà donnée, email renvoyé
+const wcInscription = d => wcAppel('inscription', { ref: sessionStorage.getItem('wc_ref') || '', ...d, action:'creer' });
+const wcCodePromo = code => wcAppel('inscription', { action:'code', code });              // -> {code, reduction, mois}
+const wcChangerEmail = (email, password, nouvel_email) => wcAppel('inscription', { action:'changer_email', email, password, nouvel_email });
+async function wcRenvoyerEmail(email){
+  const { error } = await sb.auth.resend({ type:'signup', email, options:{ emailRedirectTo: location.origin+'/app.html' }});
+  return error ? { erreur: error.code, message: wcErr(error) } : { ok:true };
+}
+
+// Situation complète du joueur connecté (voir mon_compte dans supabase/README.md), ou null.
+async function wcCompte(){
+  const { data:{ session } } = await sb.auth.getSession();
+  if(!session) return null;
+  const { data, error } = await sb.rpc('mon_compte');
+  if(error) throw error;
+  return data;
+}
+// demarrer {pack, code} et carte -> {url} ; changer {pack}, annuler, reprendre, pause, arreter_pause -> {ok}
+const wcAbonnement = (action, d) => wcAppel('abonnement', { ...d, action });
+
+async function wcTarifs(){
+  const { data, error } = await sb.from('tarifs').select('*').order('prix');
+  if(error) throw error;
+  return data;
+}
+async function wcFactures(){
+  const { data:{ session } } = await sb.auth.getSession();
+  if(!session) return [];
+  const { data, error } = await sb.from('paiements').select('*').eq('user_id', session.user.id).order('le', { ascending:false });
+  if(error) throw error;
+  return data;
+}
