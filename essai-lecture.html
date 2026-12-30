@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Essai de lecture WheelCaller</title><meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0b1a11;color:#f3ead6;font:19px/1.45 Barlow,Arial,sans-serif}main{max-width:900px;margin:auto;padding:28px}
+h1{font:400 44px/1.1 "Bebas Neue",Impact,sans-serif;margin:0 0 12px}ol{padding-left:24px}li{margin-bottom:6px}
+button{font:700 19px Barlow,Arial,sans-serif;min-height:52px;padding:0 28px;border-radius:10px;border:2px solid #f0cc70;background:#f0cc70;color:#1c1500;cursor:pointer;margin:8px 8px 8px 0}
+button.b{background:none;color:#f3ead6}:focus-visible{outline:3px solid #fff;outline-offset:2px}[hidden]{display:none!important}
+#e{font-weight:700;min-height:28px;margin:18px 0}#h{display:flex;flex-wrap:wrap;gap:8px}
+#h span{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:22px;border:1px solid #ffffff55}.R{background:#b3201f}.N{background:#050807}.V{background:#1a7a3c}#h span:first-child{outline:3px solid #f0cc70;outline-offset:2px}
+</style></head><body><main><h1>Essai de lecture</h1>
+<ol><li>Ouvre une table de roulette Evolution dans une autre fenêtre, sur le même ordinateur.</li><li>Reviens ici et clique sur « Partager mon écran ».</li><li>Choisis la fenêtre de la table.</li><li>Compare : les numéros ci-dessous doivent être les mêmes que sur la table.</li></ol>
+<button id="p">Partager mon écran</button><button id="a" class="b" hidden>Arrêter</button><button id="i" class="b" hidden>Télécharger ce que voit le robot</button>
+<p id="e" role="status">Rien n'est envoyé : la lecture se fait sur ton ordinateur.</p><div id="h"></div></main>
+<script src="lecture-modele.js"></script><script src="lecture.js"></script><script>
+const $=i=>document.getElementById(i);let s=null,H=[],n=0;
+const dit=t=>$('e').textContent=t, etat=o=>{$('p').hidden=o;$('a').hidden=$('i').hidden=!o};
+const dessine=()=>$('h').innerHTML=H.map(v=>v===null?'<span>?</span>':`<span class="${WCLecture.couleur(v)}">${v}</span>`).join('');
+$('p').onclick=async()=>{
+  if(!navigator.mediaDevices?.getDisplayMedia) return dit('Ce navigateur ne permet pas le partage. Essaie avec Chrome sur un ordinateur.');
+  try{ s=await WCLecture.demarrer(e=>{
+    if(e.type==='debut'){ H=e.tirages; dit('Lecture en cours. Voici les tirages déjà affichés, le plus récent à gauche.'); }
+    if(e.type==='tirages'){ H=e.tirages.concat(H).slice(0,40); n+=e.tirages.length; dit(`Lecture en cours. Nouveaux tirages lus : ${n}.`); }
+    if(e.type==='cherche') dit('Je ne trouve pas la ligne des derniers numéros. Agrandis la fenêtre de la table.');
+    if(e.type==='fin'){ etat(false); dit('Partage arrêté.'); }
+    dessine();
+  }); H=[];n=0;dessine();etat(true);dit('Je cherche les numéros…'); }catch{ dit("Le partage n'a pas démarré. Clique à nouveau et choisis la fenêtre de la table."); }
+};
+$('a').onclick=()=>{s.arreter();etat(false);dit('Partage arrêté.')};
+$('i').onclick=()=>s.image().toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='table-roulette.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
+</script></body></html>
