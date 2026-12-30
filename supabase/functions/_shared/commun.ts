@@ -72,6 +72,16 @@ export async function tarif(pack: unknown): Promise<Obj> {
   return t;
 }
 
+export async function empreinte(jeton: unknown) {
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(jeton))));
+  return [...h].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+// Lien reçu dans un email de relance : à qui il est, et la durée d'essai promise. Null s'il ne vaut plus rien.
+export async function lienRelance(jeton: unknown): Promise<Obj | null> {
+  return jeton ? await rpc("relance_lien", { p_empreinte: await empreinte(jeton) }) : null;
+}
+
 // --- Stripe -------------------------------------------------------------------
 export class ErreurStripe extends Error {
   constructor(public status: number, public code: string, public type: string) {
@@ -134,7 +144,7 @@ export function couponPromo(reduction: number, mois: number) {
 const euros = (c: number) => (c / 100).toFixed(2).replace(".", ",") + " €";
 
 // Page de paiement Stripe. Essai une seule fois par compte ; ensuite le premier mois est payé tout de suite.
-export async function paiement(p: Obj, pack: unknown, code: unknown, retour: string): Promise<string> {
+export async function paiement(p: Obj, pack: unknown, code: unknown, retour: string, jours = ESSAI_JOURS): Promise<string> {
   if (VIVANT.includes(p.statut)) throw new Refus("deja_abonne");
   const t = await tarif(pack);
   const essai = !p.essai_utilise;
@@ -162,7 +172,9 @@ export async function paiement(p: Obj, pack: unknown, code: unknown, retour: str
     "payment_method_types[0]": "card", payment_method_collection: "always",
     "line_items[0][price]": await prix(t), "line_items[0][quantity]": 1,
     [`${m}[wc_user]`]: p.id,
-    ...(essai ? { "subscription_data[trial_period_days]": ESSAI_JOURS, [`${m}[wc_essai]`]: 1 } : {}),
+    ...(essai ? { "subscription_data[trial_period_days]": jours, [`${m}[wc_essai]`]: 1 } : {}),
+    // Offre du jour : la page de carte se ferme après 31 minutes (le minimum de Stripe est 30).
+    ...(essai && jours > ESSAI_JOURS ? { expires_at: Math.floor(Date.now() / 1000) + 1860 } : {}),
     ...(promo ? { [`${m}[wc_promo]`]: promo.code, [`${m}[wc_promo_reduction]`]: promo.reduction, [`${m}[wc_promo_mois]`]: promo.mois } : {}),
     // Pendant l'essai, les réductions sont posées par stripe-webhook (sinon la facture à 0 € les consommerait).
     ...(promo && !essai ? { "discounts[0][coupon]": await couponPromo(promo.reduction, promo.mois), [`${m}[wc_promo_ok]`]: 1 } : {}),

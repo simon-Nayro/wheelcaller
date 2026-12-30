@@ -27,7 +27,19 @@ Dans `wc-auth.js` : `wcInscription`, `wcCodePromo`, `wcChangerEmail`, `wcRenvoye
 commencée fait payer un nouveau mois tout de suite : le dire avant de confirmer.
 Retour de la page de carte : `index.html?inscription=ok` ou `?inscription=annulee`.
 
+Inscription : étape 1 `wcCommencer({email, password, majeur, relance})`, étape 2 `wcInscription({email, password, majeur, pack, code})`.
+`relance` est une case **facultative et non cochée** : « Envoyez-moi un rappel si je ne termine pas mon inscription ».
+Sans elle, aucune relance ne part (règle CNIL : créer un compte ne vaut pas accord).
+
+Lien de relance, sur `index.html` :
+- `wcJeton('reprise')` non vide : `wcReprise(jeton)` donne `email`, `pack`, `essai_jours`, `offre_fin` (minuit, heure de Paris ; vide sans offre ou une fois l'offre finie : l'essai repasse alors à 7 jours) ; afficher directement l'étape 2 avec la durée
+  d'essai reçue, la **date et le montant du premier paiement** (promis dans l'email) et un champ « Choisis ton mot de passe », puis `wcReprendre({jeton, password, pack, code})` -> `{url}`.
+  Si la réponse contient `connecter`, l'email est déjà validé : connexion, puis `wcAbonnement('demarrer', {pack, code, jeton})`.
+- `wcJeton('stop-relances')` non vide : un bouton « Ne plus recevoir ces emails », puis `wcStopRelances(jeton)`.
+
 Admin (`is_admin` obligatoire) :
+- `relances` : les trois emails (`numero`, `apres_jours`, `essai_jours`, `actif`). Tous éteints au départ. Couper le mois offert :
+  `actif = false` sur le n° 3, ou `essai_jours = 7`. L'offre part entre 9 h et 12 h et finit à minuit, contrôlé par la base.
 - `sb.rpc('admin_list_users')` : joueurs, avec les champs ci-dessus et `partenaire`. Paiements d'un joueur :
   `sb.from('paiements').select('*').eq('user_id', id)` (`montant`, `rembourse`, `statut` = `paye` ou `refuse`, `le`, `facture`).
 - `sb.rpc('admin_revenus')` : `encaisse_ce_mois`, `prevu_mois_prochain`, `essais_finis`, `essais_convertis`, `formules[]`, `mois[]`.
@@ -41,7 +53,7 @@ Admin (`is_admin` obligatoire) :
 
 ## Mise en service (dans cet ordre, avec l'accord de Simon à chaque étape)
 
-1. **Base** : `20261230105949_comptes_securises` et `20261230111229_abonnements` sont installées. Installer `20261230140000_versements_partenaires`.
+1. **Base** : `20261230105949_comptes_securises` et `20261230111229_abonnements` sont installées. Installer `20261230140000_versements_partenaires` et `20261230150000_relances`.
 2. **Stripe, d'abord en mode test** : clé restreinte en écriture sur Checkout Sessions, Customers, Subscriptions, Prices,
    Products, Coupons, Billing Portal, et en lecture sur Invoices, Invoice Payments et PaymentMethods. Les prix et réductions se créent seuls.
    Enregistrer une fois les réglages du « Customer portal ». Laisser éteint l'email de fin d'essai de Stripe (le nôtre le remplace).
@@ -55,7 +67,9 @@ Admin (`is_admin` obligatoire) :
 5. **Supabase > Authentication** : « Confirm email » activé, mot de passe de 8 caractères minimum, Site URL
    `https://wheelcaller.com`, Redirect URLs `/app.html**` et `/index.html**` pour chaque domaine, envoi par Brevo (SMTP),
    email « Confirm signup » = `templates/confirmation.html` (objet dans `config.toml`).
-6. **Rappels** : `manuel/3_rappels.sql`.
+6. **Rappels et relances** : `manuel/3_rappels.sql`. Les relances restent éteintes jusqu'à l'accord de Simon sur les textes
+   (`update public.relances set actif = true`). Vérifier avant qu'une désinscription faite par le bouton de Brevo ne bloque pas
+   l'email de confirmation ni le rappel avant paiement. À décider : combien de temps garder un compte jamais terminé.
 7. **Essai complet en mode test** (horloges de test Stripe) : inscription, premier mois à prix réduit, code promo, changement
    de formule, pause et reprise, paiement refusé, annulation, remboursement. Puis passer aux clés réelles.
 8. **Site** : fusionner (Vercel met en ligne tout seul). Créer le compte de Simon, puis `manuel/1_nommer_admin.sql`.

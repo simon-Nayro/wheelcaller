@@ -1,12 +1,11 @@
 // Inscription : compte, puis formule et carte. L'email de confirmation part après la carte (stripe-webhook).
-import { type Obj, paiement, profil, Refus, rpc, sb, service, SITES, site, stripe, VIVANT } from "../_shared/commun.ts";
+import { empreinte, lienRelance, type Obj, paiement, profil, Refus, rpc, sb, service, SITES, site, stripe, tarif, VIVANT } from "../_shared/commun.ts";
 
 const EMAIL = /^[^\s@,()"<>]+@[^\s@,()"<>]+\.[^\s@,()"<>]+$/;
 
 async function limite(req: Request) {
   const ip = (req.headers.get("x-forwarded-for") ?? "?").split(",")[0].trim();
-  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip)));
-  const cle = [...h.slice(0, 12)].map((x) => x.toString(16).padStart(2, "0")).join("");
+  const cle = (await empreinte(ip)).slice(0, 24);
   if (!await rpc("tentative", { p_cle: cle, p_max: 20 })) throw new Refus("trop_de_demandes");
 }
 
@@ -31,6 +30,27 @@ export const handler = service(async (req, c: Obj) => {
     const promo = await rpc("promo_valide", { p_code: String(c.code ?? ""), p_user: null });
     if (!promo) throw new Refus("code_invalide");
     return promo;
+  }
+
+  // Lien d'un email de relance : retour à l'étape « formule et carte ».
+  if (c.action === "stop_relances") {
+    await rpc("relance_stop", { p_empreinte: await empreinte(c.jeton) });
+    return { ok: true };
+  }
+  if (c.action === "reprise" || c.action === "reprendre") {
+    const l = await lienRelance(c.jeton);
+    if (!l) throw new Refus("lien_expire");
+    if (l.confirme) return { connecter: true, email: l.email, pack: l.pack, essai_jours: l.essai_jours, offre_fin: l.offre_fin };
+    if (c.action === "reprise") return { email: l.email, pack: l.pack, essai_jours: l.essai_jours, offre_fin: l.offre_fin };
+
+    const t = await tarif(c.pack), mdp = String(c.password ?? "");
+    if (mdp.length < 8 || mdp.length > 72) throw new Refus("mot_de_passe_court");
+    // Nouveau mot de passe obligatoire : si un autre avait commencé l'inscription avec cette adresse, le sien ne marche plus.
+    const r = await sb(`/auth/v1/admin/users/${l.user}`, "PUT", { password: mdp });
+    if (r.status === 422) throw new Refus("mot_de_passe_court");
+    if (!r.ok) throw new Error(`reprendre ${r.status}`);
+    await rpc("relance_suivi", { p_user: l.user, p_accord: null, p_pack: t.pack });
+    return { url: await paiement((await profil(`id=eq.${l.user}`))!, t.pack, c.code, site(req), l.essai_jours) };
   }
 
   const email = String(c.email ?? "").trim().toLowerCase(), password = String(c.password ?? "");
@@ -69,7 +89,10 @@ export const handler = service(async (req, c: Obj) => {
     await renvoie(email);
     return { confirmer: true };
   }
-  return { url: await paiement(p, c.pack, c.code, site(req)) };
+  // « commencer » : première étape, sans formule. « relance » : case cochée par le joueur, facultative.
+  const t = c.action === "commencer" ? null : await tarif(c.pack);
+  await rpc("relance_suivi", { p_user: p.id, p_accord: typeof c.relance === "boolean" ? c.relance : null, p_pack: t?.pack ?? null });
+  return t ? { url: await paiement(p, t.pack, c.code, site(req)) } : { ok: true };
 });
 
 if (import.meta.main) Deno.serve(handler);
