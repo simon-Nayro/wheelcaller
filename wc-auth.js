@@ -71,6 +71,7 @@ const WC_REFUS = {
   lien_expire: "Ce lien ne marche plus. Recommence ton inscription avec le même email.",
   identifiants: "Email ou mot de passe incorrect.",
   code_invalide: "Ce code promo n'est pas valable.",
+  code_avec_offre: "Un code promo ne s'ajoute pas au mois offert.",
   formule_inconnue: "Choisis une formule.",
   deja_abonne: "Tu as déjà une formule en cours.",
   pas_abonne: "Tu n'as pas de formule en cours.",
@@ -112,7 +113,7 @@ function wcRef(){
 const wcCommencer = d => wcAppel('inscription', { ref: wcRef(), ...d, action:'commencer' });
 // Lien d'un email de relance : index.html#reprise=JETON ou #stop-relances=JETON.
 const wcJeton = nom => (location.hash.match(new RegExp('^#'+nom+'=([0-9a-f]{64})$')) || [])[1] || '';
-const wcReprise = jeton => wcAppel('inscription', { action:'reprise', jeton });           // -> {email, pack, essai_jours, offre_fin} | {connecter:true, ...}
+const wcReprise = jeton => wcAppel('inscription', { action:'reprise', jeton });           // -> {email, pack, essai_jours, offre_fin, prix_reduit} | {connecter:true, ...}
 const wcReprendre = d => wcAppel('inscription', { ...d, action:'reprendre' });            // { jeton, password, pack, code } -> {url}
 const wcStopRelances = jeton => wcAppel('inscription', { action:'stop_relances', jeton });
 

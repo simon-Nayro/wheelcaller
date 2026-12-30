@@ -47,7 +47,7 @@ export const handler = service(async (req, c: Obj) => {
       if (t.pack === (a.pack_suivant ?? a.pack)) throw new Refus("meme_formule");
       const base = { "items[0][id]": a._article, "items[0][price]": await prix(t), proration_behavior: "none" };
       if (a.statut === "essai") {
-        await modifie({ ...base, ...SANS_ATTENTE, ...(s.metadata.wc_essai && t.premier_mois ? { "discounts[0][coupon]": await couponPremierMois(t), "metadata[wc_remise]": 1 } : {}) });
+        await modifie({ ...base, ...SANS_ATTENTE, ...(s.metadata.wc_prix_reduit && t.premier_mois ? { "discounts[0][coupon]": await couponPremierMois(t), "metadata[wc_remise]": 1 } : {}) });
       } else if (t.pack === a.pack) {
         await modifie({ ...base, ...SANS_ATTENTE }); // il revient à sa formule actuelle
       } else {

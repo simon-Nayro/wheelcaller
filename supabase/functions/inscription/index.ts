@@ -1,5 +1,5 @@
 // Inscription : compte, puis formule et carte. L'email de confirmation part après la carte (stripe-webhook).
-import { empreinte, lienRelance, type Obj, paiement, profil, Refus, rpc, sb, service, SITES, site, stripe, tarif, VIVANT } from "../_shared/commun.ts";
+import { empreinte, ESSAI_JOURS, lienRelance, type Obj, paiement, profil, Refus, rpc, sb, service, SITES, site, stripe, tarif, VIVANT } from "../_shared/commun.ts";
 
 const EMAIL = /^[^\s@,()"<>]+@[^\s@,()"<>]+\.[^\s@,()"<>]+$/;
 
@@ -40,8 +40,10 @@ export const handler = service(async (req, c: Obj) => {
   if (c.action === "reprise" || c.action === "reprendre") {
     const l = await lienRelance(c.jeton);
     if (!l) throw new Refus("lien_expire");
-    if (l.confirme) return { connecter: true, email: l.email, pack: l.pack, essai_jours: l.essai_jours, offre_fin: l.offre_fin };
-    if (c.action === "reprise") return { email: l.email, pack: l.pack, essai_jours: l.essai_jours, offre_fin: l.offre_fin };
+    // prix_reduit : premier mois payé à prix réduit, sauf avec le mois offert.
+    const vue = { email: l.email, pack: l.pack, essai_jours: l.essai_jours, offre_fin: l.offre_fin, prix_reduit: l.essai_jours <= ESSAI_JOURS };
+    if (l.confirme) return { connecter: true, ...vue };
+    if (c.action === "reprise") return vue;
 
     const t = await tarif(c.pack), mdp = String(c.password ?? "");
     if (mdp.length < 8 || mdp.length > 72) throw new Refus("mot_de_passe_court");
