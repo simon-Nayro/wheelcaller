@@ -39,7 +39,7 @@ document.querySelectorAll('.rc').forEach(x=>x.onclick=()=>connexion());
 
 form('f1','e1',async()=>{const email=$('em').value.trim(),password=$('mp').value;
  if(!MAIL.test(email))return KO;if(password.length<8)return COURT;if(!$('maj').checked)return'Coche la case « J\'ai 18 ans ou plus » pour continuer.';
- const r=await wcCommencer({email,password,majeur:true,relance:false});if(r.erreur)return r.message;
+ const r=await wcCommencer({email,password,majeur:true});if(r.erreur)return r.message;
  Object.assign(I,{email,password});note({email});if(r.confirmer)return confirme(email);formule()});
 $('maj').onchange=()=>$('e1').textContent='';
 

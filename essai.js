@@ -47,7 +47,7 @@ const F={
     if(!d.majeur) return {erreur:'majeur'};
     if(c&&(c.confirme||c.mdp!==d.password)) return {erreur:'compte_existe'};
     if(c&&c.statut!=='inscrit') return {confirmer:true};
-    if(d.action==='commencer'){ if(!c) nouveau(email,d.password,false,{relance:!!d.relance,stats:!!document.getElementById('sta')?.checked}); return {ok:true}; }
+    if(d.action==='commencer'){ if(!c) nouveau(email,d.password,false,{stats:!!document.getElementById('sta')?.checked}); return {ok:true}; }
     if(d.code&&F.inscription({action:'code',code:d.code}).erreur) return {erreur:'code_invalide'};
     return carte(c||nouveau(email,d.password,false,{}),d.pack,d.code);
   },
