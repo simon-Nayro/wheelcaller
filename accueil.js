@@ -5,7 +5,7 @@ const Q=new URLSearchParams(location.search),eur=x=>(x/100).toFixed(2).replace('
 const fr=x=>(x.getDate()===1?'1er':x.getDate())+' '+x.toLocaleDateString('fr-FR',{month:'long',...(x.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})});
 let T={starter:{nom:'Starter',prix:999,premier_mois:499},pro:{nom:'Pro',prix:1999,premier_mois:999},elite:{nom:'Elite',prix:2999,premier_mois:1499}};
 // Ce qu'on sait du visiteur en cours d'inscription. Le mot de passe ne quitte jamais cette page.
-let I={mode:'neuf',email:'',password:'',jours:7,jeton:'',promo:null},occupe=false;
+let I={mode:'neuf',email:'',password:'',jours:7,reduit:true,jeton:'',promo:null},occupe=false;
 
 const ETAPE={compte:1,formule:2,email:3};
 const pas=n=>{document.querySelectorAll('.et').forEach(e=>e.hidden=e.id!=='s-'+n);$('app').hidden=true;$('sign').hidden=false;$('pas').textContent=ETAPE[n]&&I.mode==='neuf'?`Étape ${ETAPE[n]} sur 3`:'';scrollTo(0,0);$('s-'+n).querySelector('h1').focus({preventScroll:true})};
@@ -20,16 +20,19 @@ function montants(){const p=document.querySelector('[name=pl]:checked').value,t=
  m.setDate(Math.min(d.getDate(),new Date(m.getFullYear(),m.getMonth()+1,0).getDate()));
  $('lg').textContent=`Pendant ${I.jours} jours, tout est ouvert. Ensuite :`;
  // Un seul cadeau à la fois : après un mois offert, pas de premier mois à prix réduit (Simon, 30/12/2026).
- const red=I.jours<=7&&t.premier_mois;
+ const red=I.reduit&&t.premier_mois;
  $('d1').parentNode.hidden=!red;$('d1').textContent=`Le ${fr(d)}, premier mois à prix réduit`;$('m1').textContent=eur(red||t.prix);
  $('d2').textContent=`À partir du ${fr(red?m:d)}`;
  const c=I.promo;$('m2').textContent=c?`${eur(Math.round(t.prix*(100-c.reduction)/100))} pendant ${c.mois} mois, puis ${eur(t.prix)} par mois`:eur(t.prix)+' par mois';
  $('d3').textContent=fr(d);return p}
 document.querySelectorAll('[name=pl]').forEach(x=>x.onchange=montants);
 
-const inscrire=()=>{Object.assign(I,{mode:'neuf',jours:7,jeton:''});$('e1').textContent='';pas('compte')};
+const inscrire=()=>{Object.assign(I,{mode:'neuf',jours:7,reduit:true,jeton:''});$('e1').textContent='';pas('compte')};
 const connexion=(t,m)=>{$('i3').textContent=t||'Content de te revoir.';$('e3').textContent='';if(m)$('em3').value=m;pas('connexion')};
-const formule=()=>{$('lmp').hidden=I.mode!=='reprise';$('rin').hidden=I.mode==='neuf';$('e2').textContent='';montants();pas('formule')};
+const formule=()=>{$('lmp').hidden=I.mode!=='reprise';$('rin').hidden=I.mode==='neuf';$('e2').textContent='';
+ // Avec le mois offert, pas de code promo en plus.
+ $('pc').hidden=!I.reduit;if(!I.reduit){I.promo=null;$('co').value='';$('cm').textContent='';$('fc').hidden=true;$('pc').setAttribute('aria-expanded',false)}
+ montants();pas('formule')};
 const confirme=m=>{$('ad').textContent=m||'ton adresse';$('renv').hidden=$('corr').hidden=!m;$('f2').hidden=true;$('rm').textContent='';I.mode='neuf';pas('email')};
 $('go').onclick=$('go2').onclick=$('neuf').onclick=inscrire;$('ret').onclick=accueil;$('login').onclick=()=>connexion();
 document.querySelectorAll('.rc').forEach(x=>x.onclick=()=>connexion());
@@ -59,7 +62,7 @@ form('f3','e3',async()=>{const email=$('em3').value.trim(),password=$('mp3').val
  const{error}=await sb.auth.signInWithPassword({email,password});
  if(error?.code==='email_not_confirmed'){
   // Email pas encore validé : soit la carte est donnée et il manque le clic, soit l'inscription s'est arrêtée avant.
-  Object.assign(I,{mode:'neuf',email,password,jours:7});note({email});
+  Object.assign(I,{mode:'neuf',email,password,jours:7,reduit:true});note({email});
   const r=await wcCommencer({email,password,majeur:true});if(r.erreur)return r.message;return r.confirmer?confirme(email):formule()}
  if(error)return error.code==='invalid_credentials'?'Email ou mot de passe incorrect.':wcErr(error);
  if(I.jeton){I.mode='connecte';return formule()}jeu()});
@@ -83,7 +86,7 @@ let nouveau=false;sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY'){no
  if(stop){I.jeton=stop;I.mode='stop';return pas('stop')}
  const{data:{session}}=await sb.auth.getSession();if(nouveau)return;
  if(rep){const r=await wcReprise(rep);if(r.erreur){inscrire();$('e1').textContent=r.message;return}
-  Object.assign(I,{jeton:rep,email:r.email||'',jours:r.essai_jours||7,mode:'reprise'});if(r.pack&&T[r.pack])document.querySelector(`[name=pl][value=${r.pack}]`).checked=true;
+  Object.assign(I,{jeton:rep,email:r.email||'',jours:r.essai_jours||7,reduit:r.prix_reduit!==false,mode:'reprise'});if(r.pack&&T[r.pack])document.querySelector(`[name=pl][value=${r.pack}]`).checked=true;
   $('rin').textContent=r.offre_fin?`Ton offre de ${I.jours} jours gratuits est valable jusqu'à ce soir, minuit (heure de Paris).`:`Il ne reste qu'à choisir ta formule et donner ta carte : ${I.jours} jours gratuits.`;
   if(!r.connecter)return formule();
   if(session){I.mode='connecte';return formule()}

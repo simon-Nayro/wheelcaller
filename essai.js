@@ -39,7 +39,7 @@ const F={
     const email=String(d.email||'').trim().toLowerCase(), c=parEmail(email);
     if(d.action==='changer_email'){ if(!c||c.mdp!==d.password) return {erreur:'identifiants'}; if(parEmail(d.nouvel_email)) return {erreur:'compte_existe'}; c.email=d.nouvel_email.trim().toLowerCase(); garde(); return {ok:true}; }
     const jeton=/^a{64}$/.test(d.jeton||'')&&D.comptes.filter(x=>x.statut==='inscrit').pop();
-    if(d.action==='reprise') return jeton?{email:jeton.email,pack:'pro',essai_jours:30,offre_fin:iso(.5),...(jeton.confirme?{connecter:true}:{})}:{erreur:'lien_expire'};
+    if(d.action==='reprise') return jeton?{email:jeton.email,pack:'pro',essai_jours:30,offre_fin:iso(.5),prix_reduit:false,...(jeton.confirme?{connecter:true}:{})}:{erreur:'lien_expire'};
     if(d.action==='stop_relances') return {ok:true};
     if(d.action==='reprendre'){ if(!jeton) return {erreur:'lien_expire'}; if(String(d.password||'').length<8) return {erreur:'mot_de_passe_court'}; jeton.mdp=d.password; garde(); return carte(jeton,d.pack,d.code,30); }
     if(!/^\S+@\S+\.\S+$/.test(email)) return {erreur:'email_invalide'};
@@ -129,7 +129,7 @@ addEventListener('DOMContentLoaded',()=>{
   const m=d.querySelector('[data-m]'), a=()=>D.comptes.filter(c=>!c.confirme&&c.statut!=='inscrit').pop();
   d.ontoggle=()=>{D=lit(CLE)||D;m.hidden=!a();};
   // Aucun vrai email ne part : à l'étape « Confirme ton email », le panneau s'ouvre seul avec le bouton qui remplace le lien.
-  const mail=document.getElementById('s-email');if(mail)new MutationObserver(()=>{if(!mail.hidden)d.open=true;}).observe(mail,{attributes:true,attributeFilter:['hidden']});
+  const mail=document.getElementById('s-email');if(mail){const v=()=>{if(!mail.hidden)d.open=true;};v();new MutationObserver(v).observe(mail,{attributes:true,attributeFilter:['hidden']});}
   d.querySelector('[data-ok]').onclick=()=>{const c=a();c.confirme=true;D.session=c.id;garde();location.href='app.html';};
   d.querySelector('select').onchange=e=>{const v=e.target.value;if(!v)return;if(v==='zero'){localStorage.removeItem(CLE);location.href='index.html';return;}ouvre(v);location.href=v==='admin'?'admin.html':'app.html';};
 });
