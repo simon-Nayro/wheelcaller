@@ -1,6 +1,6 @@
 // Version d'essai : comptes et paiements inventés, gardés dans ce navigateur. Rien n'atteint la vraie base.
 // Actif seulement sur une adresse de test (branche Vercel) ou en local, jamais sur le vrai site.
-// ?essai=non utilise la vraie base ; ?compte=essai|abonne|pause|impaye|parti|admin ouvre un compte tout prêt.
+// ?essai=non utilise la vraie base ; ?compte=essai|abonne|pause|impaye|parti|dejavu|bloque|admin ouvre un compte tout prêt.
 (()=>{
 const Q=new URLSearchParams(location.search), lit=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 if(!/^(localhost|127\.0\.0\.1)$|-git-.*\.vercel\.app$/.test(location.hostname)) return;
@@ -25,7 +25,7 @@ const PERSO={
   abonne:abonne('pro'), starter:abonne('starter'), elite:abonne('elite'),
   pause:{...abonne('pro',22),statut:'pause',pause_debut:iso(-8),pause_fin:iso(22)},
   impaye:{...abonne('pro',-2),statut:'impaye'},
-  parti:{statut:'parti',essai_utilise:true},
+  parti:{statut:'parti',essai_utilise:true}, dejavu:{statut:'parti',essai_utilise:true,blocage:'essai'}, bloque:{statut:'parti',essai_utilise:true,renonciations:2},
   admin:{statut:'offert',pack:'elite',is_admin:true}
 };
 const nouveau=(email,mdp,confirme,etat)=>{ D.comptes=D.comptes.filter(c=>c.email!==email); const c={id:'u'+Math.random().toString(36).slice(2,9),email,mdp,confirme,cree:iso(0),...VIDE,...etat}; D.comptes.push(c); garde(); return c; };
@@ -34,7 +34,7 @@ if(PERSO[Q.get('compte')]){ ouvre(Q.get('compte')); history.replaceState(null,''
 
 const moi=()=>D.comptes.find(c=>c.id===D.session)||null, parEmail=e=>D.comptes.find(c=>c.email===String(e).trim().toLowerCase());
 const acces=c=>c.is_admin||['essai','abonne','offert'].includes(c.statut)||c.statut==='pause'&&Date.now()<Date.parse(c.pause_debut);
-const vue=c=>{ const {mdp,confirme,...r}=c; return {...r,renonciation_fin:c.souscrit_le&&!c.renonce?new Date(Date.parse(c.souscrit_le)+14*J).toISOString():null,acces:acces(c),niveau:c.is_admin||c.statut==='essai'?'elite':acces(c)?c.pack:null}; };
+const vue=c=>{ const {mdp,confirme,...r}=c; return {...r,renonciation_fin:c.souscrit_le&&!c.renonce?new Date(Date.parse(c.souscrit_le)+14*J).toISOString():null,renonciations:c.renonciations||0,blocage:acces(c)?null:c.renonciations>1?'compte':c.blocage||null,acces:acces(c),niveau:c.is_admin||c.statut==='essai'?'elite':acces(c)?c.pack:null}; };
 const factures=c=>c.pays?c.pays.map((p,i)=>({id:c.id+i,user_id:c.id,pack:c.pack,montant:p[1],rembourse:0,statut:p[2],le:p[0],facture:null})):c.statut==='inscrit'||c.statut==='essai'||!c.pack?[]:[{id:'f2',montant:tarif(c.pack).prix,j:-10},{id:'f1',montant:tarif(c.pack).premier_mois,j:-40}].map(f=>({id:f.id+c.id,user_id:c.id,pack:c.pack,montant:f.montant,rembourse:0,statut:'paye',le:iso(f.j),facture:null}));
 const err=code=>({data:{session:null},error:{code}}), ok=data=>({data,error:null}), non=erreur=>ok({erreur});
 const carte=(c,pack,code,j=7)=>{ const q=new URLSearchParams({u:c.id,pack,j}); if(code)q.set('code',code); return {url:'essai-carte.html?'+q}; };
@@ -59,8 +59,8 @@ const F={
   },
   abonnement(d){
     const c=moi(); if(!c) return {erreur:'connexion'};
-    if(d.action==='demarrer') return carte(c,d.pack,d.code,d.jeton?30:7);
-    if(d.action==='renoncer'){ if(!c.souscrit_le||c.renonce||Date.parse(c.souscrit_le)+14*J<Date.now()) return {erreur:'pas_abonne'}; Object.assign(c,VIDE,{statut:'parti',essai_utilise:true,renonce:d.nom,is_admin:c.is_admin}); garde(); return {ok:true}; }
+    if(d.action==='demarrer') return c.renonciations>1?{erreur:'compte_bloque'}:carte(c,d.pack,d.code,d.jeton?30:7);
+    if(d.action==='renoncer'){ if(!c.souscrit_le||c.renonce||Date.parse(c.souscrit_le)+14*J<Date.now()) return {erreur:'pas_abonne'}; Object.assign(c,VIDE,{statut:'parti',essai_utilise:true,renonce:d.nom,renonciations:(c.renonciations||0)+1,is_admin:c.is_admin}); garde(); return {ok:true}; }
     if(d.action==='carte') return {url:'essai-carte.html?u='+c.id+'&carte=1'};
     if(!['essai','abonne','pause','impaye'].includes(c.statut)) return {erreur:'pas_abonne'};
     const commence=c.statut==='pause'&&Date.now()>=Date.parse(c.pause_debut);

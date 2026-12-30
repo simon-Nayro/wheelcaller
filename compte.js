@@ -31,15 +31,17 @@ function dessine(){
  $('a5').textContent=c.carte_fin?tr`Elle finit par ${c.carte_fin}`:tr('Aucune pour l\'instant');$('crt').hidden=!v;
  $('an').hidden=!v;$('an').textContent=off?tr('Reprendre mon abonnement'):essai?tr('Annuler mon essai'):tr('Annuler mon abonnement');
  $('ren').hidden=!renoncer();
- $('chg').hidden=v?off:c.acces;$('chg').textContent=pause?tr('Arrêter la pause'):imp?tr('Régler'):v?tr('Changer'):tr('Choisir');
+ $('chg').hidden=v?off:c.acces||c.blocage==='compte';$('chg').textContent=pause?tr('Arrêter la pause'):imp?tr('Régler'):v?tr('Changer'):tr('Choisir');
  document.querySelectorAll('#ds .x,#dc .x').forEach(b=>b.textContent=c.acces?tr('Revenir au jeu'):tr('Fermer'));
  // Écran fermé : une phrase, un bouton.
  const f=c.acces?null:imp?[tr('Ton paiement a été refusé'),tr('Règle-le et le jeu rouvre tout de suite. Ta partie et ton compte sont gardés.'),tr('Régler mon paiement'),()=>lien('carte',{},'f4')]
   :pause?[tr`Tu es en pause jusqu'au ${fr(c.pause_fin)}`,tr('Ton abonnement reprend tout seul ce jour-là. Tu ne paies rien d\'ici là.'),tr('Arrêter la pause'),arretPause]
+  :c.blocage==='compte'?[tr('Abonnement impossible'),tr('Ce compte ou cette carte a déjà servi à deux renonciations. Un nouvel abonnement n\'est plus possible. Si tu penses que c\'est une erreur, écris à contact@wheelcaller.com.')]
+  :c.blocage==='essai'?[tr('Essai gratuit déjà utilisé'),tr('Cette carte a déjà servi : l\'essai gratuit n\'est possible qu\'une fois. Tu peux t\'abonner sans essai.'),tr('Choisir une formule'),formules]
   :c.essai_utilise?[tr('Ton accès est fermé'),tr('Ton compte est gardé. Choisis une formule quand tu veux rejouer.'),tr('Choisir une formule'),formules]
   :[tr('Il te reste une étape'),tr('Choisis ta formule et donne ta carte. C\'est 0 € pendant 7 jours, et tu peux annuler avant.'),tr('Choisir ma formule'),formules];
  $('charge').hidden=true;$('ferme').hidden=!f;$('jeu').hidden=!!f;$('help').hidden=!!f;
- if(f){$('f1').textContent=f[0];$('f2').textContent=f[1];$('f3').textContent=f[2];$('f3').onclick=f[3];jeu.fermer()}else jeu.ouvrir(c)}
+ if(f){$('f1').textContent=f[0];$('f2').textContent=f[1];$('f3').hidden=!f[2];$('f3').textContent=f[2]||'';$('f3').onclick=f[3]||null;jeu.fermer()}else jeu.ouvrir(c)}
 
 const vue=n=>{$('dsm').hidden=!!n;$('dsc').hidden=n!==1;$('dsa').hidden=n!==2};
 const dehors=()=>location.replace('index.html?connexion=1'+(location.hash==='#abonnement'?'&abonnement=1':''));
@@ -47,7 +49,7 @@ const ouvre=()=>{if(!$('ds').open)$('ds').showModal()};
 async function lis(){const n=await wcCompte();if(!n)return dehors();c=n;dessine()}
 // Une action à la fois ; le message s'affiche dans la fenêtre.
 async function agit(action,d,bien){if(occupe)return;occupe=true;dit('ds',tr('Un instant…'));
- try{const r=await wcAbonnement(action,d);if(r.erreur){vue(0);return dit('ds',r.message)}await lis();vue(0);dit('ds',bien())}
+ try{const r=await wcAbonnement(action,d);if(r.erreur){$('dst').textContent=tr('Mon abonnement');vue(0);return dit('ds',r.message)}await lis();vue(0);dit('ds',bien())}
  catch(e){console.error(e);vue(0);dit('ds',tr('Un problème est survenu. Réessaie.'))}finally{occupe=false}}
 async function lien(action,d,ou){if(occupe)return;occupe=true;const t=x=>ou?$(ou).textContent=x:dit('ds',x);t(tr('J\'ouvre la page sécurisée…'));
  try{const r=await wcAbonnement(action,d);if(r.url)return location.assign(r.url);vue(0);t(r.message)}
@@ -56,8 +58,8 @@ async function lien(action,d,ou){if(occupe)return;occupe=true;const t=x=>ou?$(ou
 // Fenêtre de confirmation : texte, bouton oui, second bouton facultatif.
 function confirme(titre,texte,oui,f,non,g){$('dst').textContent=titre;$('aq').textContent=texte;$('apa').textContent=oui;$('apa').onclick=f;$('aan').hidden=!non;$('aan').textContent=non||'';$('aan').onclick=g||null;$('anl').hidden=true;dit('ds','');vue(2);ouvre();$('apa').focus()}
 function abonnement(){vue(0);$('dst').textContent=tr('Mon abonnement');ouvre();factures()}
-function renonce(){const rien=c.statut==='essai';
- confirme(tr('Renoncer au contrat'),tr`Tu as jusqu'au ${fr(Date.parse(c.renonciation_fin)-1000)} pour changer d'avis, sans donner de raison.`+'\n'+(rien?tr('Tu n\'as rien payé et rien ne sera prélevé. Ton accès s\'arrête tout de suite.'):tr('Nous te remboursons tout ce que tu as payé, sur la même carte, dans les 14 jours. Ton accès s\'arrête tout de suite.'))+'\n'+(c.pack?tr`Formule ${nom(c.pack)}, souscrite le ${fr(c.souscrit_le)}.`+' ':'')+tr`L'accusé de réception part à ${c.email}.`,tr('Confirmer la rétractation'),
+function renonce(){const rien=c.statut==='essai',fini=c.renonciations>0?'\n'+tr('Attention, c\'est ta deuxième renonciation : après, tu ne pourras plus reprendre d\'abonnement.'):'';
+ confirme(tr('Renoncer au contrat'),tr`Tu as jusqu'au ${fr(Date.parse(c.renonciation_fin)-1000)} pour changer d'avis, sans donner de raison.`+'\n'+(rien?tr('Tu n\'as rien payé et rien ne sera prélevé. Ton accès s\'arrête tout de suite.'):tr('Nous te remboursons tout ce que tu as payé, sur la même carte, dans les 14 jours. Ton accès s\'arrête tout de suite.'))+fini+'\n'+(c.pack?tr`Formule ${nom(c.pack)}, souscrite le ${fr(c.souscrit_le)}.`+' ':'')+tr`L'accusé de réception part à ${c.email}.`,tr('Confirmer la rétractation'),
   ()=>{const n=$('anm').value.trim();if(n.length<3){dit('ds',tr('Entre ton prénom et ton nom.'));return $('anm').focus()}
    agit('renoncer',{nom:n},()=>rien?tr('C\'est fait, ton contrat est arrêté. L\'accusé de réception part par email.'):tr('C\'est fait, ton contrat est arrêté et ton remboursement est demandé. L\'accusé de réception part par email.'))});
  $('anm').value='';$('anl').hidden=false;$('anm').focus()}
@@ -93,7 +95,7 @@ function branche(){
  $('crt').onclick=()=>lien('carte');
  $('an').onclick=()=>c.annule?agit('reprendre',{},()=>tr('C\'est repris, rien ne change.')):annule();
  $('ano').onclick=$('cno').onclick=()=>c.acces?retour():$('ds').close();
- $('cok').onclick=()=>{const p=$('cf').querySelector(':checked').value;if(!VIVANT.includes(c.statut)){if(!$('cgv').checked)return dit('ds',tr('Coche la case « J\'accepte les conditions générales » pour continuer.'));return lien('demarrer',{pack:p,cgv_texte:WC_CGV})}
+ $('cok').onclick=()=>{const p=$('cf').querySelector(':checked').value;if(!VIVANT.includes(c.statut)){if(!$('cgv').checked)return dit('ds',tr('Coche la case « J\'accepte les conditions générales » pour continuer.'));try{sessionStorage.setItem('wc_blocage',c.blocage||'')}catch{}return lien('demarrer',{pack:p,cgv_texte:WC_CGV})}
   if(p===(c.pack_suivant||c.pack))return retour();agit('changer',{pack:p},()=>tr`C'est noté : formule ${nom(p)}.`)};
  $('ds').addEventListener('close',()=>{vue(0);dit('ds','');$('dst').textContent=tr('Mon abonnement')});
  // Profil
@@ -113,7 +115,10 @@ async function factures(){$('a4').textContent=tr('Un instant…');
  catch(e){console.error(e);$('a4').textContent=tr('Impossible de les afficher. Réessaie plus tard.')}}
 
 // Retour de la carte : la confirmation de Stripe peut arriver un peu après le client. On relit le compte pendant 20 secondes.
-async function paye(n){for(let i=0;!n?.acces&&i<10;i++){$('charge').textContent=tr('On ouvre ton jeu…');await new Promise(r=>setTimeout(r,2000));n=await wcCompte().catch(()=>null)}return n?.acces?n:null}
+// Un blocage déjà là avant le paiement peut être périmé : on ne le croit que s'il vient de changer.
+async function paye(n){let avant=null;try{avant=sessionStorage.getItem('wc_blocage')}catch{}
+ const su=n=>n&&(n.acces||n.blocage==='compte'||n.blocage&&avant!==null&&n.blocage!==avant);
+ for(let i=0;!su(n)&&i<10;i++){$('charge').textContent=tr('On ouvre ton jeu…');await new Promise(r=>setTimeout(r,2000));n=await wcCompte().catch(()=>null)}return su(n)?n:null}
 // Toujours rien : ne pas renvoyer vers les formules, le client paierait deux fois.
 const tard=()=>{$('charge').innerHTML=`${tr('Ton jeu met plus de temps que prévu à s\'ouvrir. Ne paie pas une deuxième fois : réessaie dans une minute.')} <button class="lk" onclick="location.reload()">${tr('Réessayer')}</button>`};
 

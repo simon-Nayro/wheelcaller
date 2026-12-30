@@ -121,7 +121,7 @@ function wcRefRepond(oui){
 }
 
 // Version des conditions acceptées, gardée comme preuve avec la date. À changer à chaque nouvelle version de conditions.html.
-const WC_CGV = '2026-12-30';
+const WC_CGV = '2026-12-30-b';
 // Version du texte de la case « bilan et statistiques » (index.html, app.html). À changer si la phrase change.
 const WC_STATS = '2026-12-30-bilan';
 
