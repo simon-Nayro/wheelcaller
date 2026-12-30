@@ -43,7 +43,7 @@ function vignette(sig,w,h,x0,y0,x1,y1){
   return out;
 }
 
-const teinte=(r,g,b)=>r>48&&Math.max(g,b)<r*.76?'R':g>60&&Math.max(r,b)<g*.8?'V':'N';
+const teinte=(r,g,b)=>r>48&&Math.max(g,b)<r*.76||r>26&&Math.max(g,b)<r*.55?'R':g>60&&Math.max(r,b)<g*.8?'V':'N';
 // Fond rouge ou vert d'une case. Un brun ou un orange de la vidéo n'en est pas un.
 const teinteFond=(r,g,b)=>{ const c=teinte(r,g,b); return c==='R'&&(r<70||Math.abs(g-b)>r*.2)?'N':c; };
 // Case dorée des tables Lightning : un numéro sorti avec un multiplicateur.
@@ -83,7 +83,7 @@ function lireCase(img,cx,cy,h,pas,filtre=0){
   // Le maximum se mesure sur la bande du nombre, pas sur le bord d'une case voisine.
   const ya=Math.max(0,Math.round(cy-h*.6)-y0), yz=Math.min(hh,Math.round(cy+h*.6)-y0+1);
   for(let y=ya;y<yz;y++) for(let x=Math.round(w*.2);x<w*.8;x++) if(sig[y*w+x]>max) max=sig[y*w+x];
-  if(max<(filtre===1?28:filtre?70:40)) return null;
+  if(max<(filtre===1?16:filtre?70:40)) return null;
   for(let i=0;i<sig.length;i++) sig[i]=Math.min(1,Math.max(0,(sig[i]/max-.1)/.9));
   // Colonnes du nombre : on part du centre et on s'arrête au premier vrai vide.
   const plein=x=>{ for(let y=ya;y<yz;y++) if(sig[y*w+x]>.4) return true; return false; };
@@ -111,6 +111,8 @@ function lireCase(img,cx,cy,h,pas,filtre=0){
   if(n===37) return {n:null,p:0,c,fond,mult,F,ecart,centre}; // du texte, mais pas un nombre lisible
   // La couleur départage deux nombres proches ; elle sert aussi à vérifier toute la ligne.
   if(c&&couleur(n)!==c) for(let i=0;i<37;i++) if(couleur(i)===c&&p[i]>.25) n=i;
+  // Sur une case pleine, la couleur est certaine : un nombre de l'autre couleur est une erreur, on prend le meilleur de la bonne.
+  if(fond&&couleur(n)!==c){ let t=0,m=0; for(let i=0;i<37;i++) if(couleur(i)===c){ t+=p[i]; if(!(p[i]<=p[m])||couleur(m)!==c) m=i; } if(t>.02){ n=m; p[n]/=t; } else p[n]=0; }
   return {n,p:p[n],c,accord:!c||couleur(n)===c,fond,mult,F,ecart,centre};
 }
 
@@ -212,7 +214,7 @@ function recale(img,l){
 
 function lireLigne(img,l,connue){
   if(!connue&&!(l=recale(img,l))) return null;
-  let lu=[]; const lus=[]; let i=0, g=0, cases=[];
+  let lu=[], tete=false; const lus=[]; let i=0, g=0, cases=[];
   // La case la plus récente a souvent un fond coloré : elle est à gauche de ce qui a été repéré.
   // Un nombre décalé dans sa case (dernier tirage encadré, plus large) est relu bien centré.
   const un=k=>{ const x=l.cx+k*l.pas; let c=lireCase(img,x,l.cy,l.h,l.pas); 
@@ -222,9 +224,9 @@ function lireLigne(img,l,connue){
     // Nombre brouillé par la vidéo : on le relit en ne gardant que le rouge, puis que le blanc.
     if(!c?.mult&&!c?.fond&&!(c?.p>.7&&c.accord)) for(const f of [1,2]){ const o=lireCase(img,x,l.cy,l.h,l.pas,f); if(o&&o.n!==null&&o.p>.75&&couleur(o.n)===(f===1?'R':'N')&&o.p>(c?.p||0)&&Math.abs(o.centre-x)<l.pas*.15){ c={...o,c:couleur(o.n),accord:true,F:c?.F||o.F}; break; } }
     return c&&{...c,ecart:Math.abs(c.centre-x)/l.pas}; };
-  if(!connue) for(let k=-1;k>=-8;k--){ const c=un(k); if(c&&c.p>.5&&c.ecart<.3) g=k; else if(k<=g-3) break; }
+  if(!connue) for(let k=-1;k>=-8;k--){ const c=un(k); if(c&&c.p>.5&&c.ecart<.3&&(k>g-4||c.p>.85&&c.fond&&encadre(img,c.centre,l.cy,l.h))) g=k; else if(k<=g-6) break; }
   const fonds=[]; let trous=0;
-  for(i=g;i<60&&trous<3;i++){ const c=un(i), bon=c&&c.p>.45&&c.ecart<.3; cases.push(bon?c.n:null); fonds.push(c?c.F:null); lus.push(c); if(bon){ lu.push(c); trous=0; } else if(i>0) trous++; }
+  for(i=g;i<60&&trous<3;i++){ const c=un(i), bon=c&&c.p>.45&&(c.accord||c.p>.7)&&c.ecart<.3; cases.push(bon?c.n:null); fonds.push(c?c.F:null); lus.push(c); if(bon){ lu.push(c); trous=0; } else if(i>0) trous++; }
   // Un nombre isolé après un vide, tout au bout : ce n'est plus la ligne.
   while(cases.length>1&&(cases.at(-1)===null||cases.at(-2)===null&&cases.length>6)) cases.pop();
   while(cases.length&&cases[0]===null){ cases.shift(); lus.shift(); fonds.shift(); g++; }
@@ -249,14 +251,16 @@ function lireLigne(img,l,connue){
     }
     }
     if(d<0) return null;
-    // Un nombre isolé à gauche, suivi de deux vides, appartient au tapis voisin.
-    while(d<fin&&cases[d+1]===null&&cases[d+2]===null){ d+=3; while(d<fin&&cases[d]===null) d++; }
+    // Un nombre isolé à gauche, suivi de deux vides, appartient au tapis voisin, sauf le dernier tirage dans son cadre rouge ou vert : les rouges qui le suivent peuvent être trop sombres.
+    tete=c0>=0&&d===c0&&lus[d].fond&&lus[d].p>.85;
+    if(!tete) while(d<fin&&cases[d+1]===null&&cases[d+2]===null){ d+=3; while(d<fin&&cases[d]===null) d++; }
     cases=cases.slice(d); lu=lus.slice(d,d+cases.length).filter(c=>c&&c.p>.45); g+=d;
     if(lu.slice(1).filter(c=>c.fond).length>(lightning?1:0)) return null;
     // Un nombre entre deux cases : l'espacement trouvé est le double du vrai.
     if([.5,1.5,2.5,3.5].filter(k=>{ const c=un(g+k); return c&&c.p>.6&&c.ecart<.2; }).length>1) return null;
   }
-  if(lu.length<5||lu.length<cases.length*.7) return null;
+  // Derrière un dernier tirage bien encadré, des rouges trop sombres peuvent manquer.
+  if(lu.length<5||lu.length<cases.length*(tete||connue&&lu[0]===lus[0]&&lu[0].fond?.5:.7)) return null;
   const n=lu.map(c=>c.n), sur=lu.filter(c=>c.p>.6).length/lu.length, couleurs=new Set(n.map(couleur)), sus=lu.filter(c=>c.c), accord=sus.length?sus.filter(c=>c.accord).length/sus.length:0;
   if(sur<.75||accord<.7||couleurs.size<2||!connue&&decor(cases)) return null;
   return {nombres:cases, sur, ligne:{...l,cx:l.cx+g*l.pas}, note:(sur+accord)*Math.min(12,n.length),
@@ -293,34 +297,51 @@ function accorde(a,b){
   return a[0]===b[0]&&n>=4&&ok>=n*.8?b.map((v,i)=>v??a[i]??null):null;
 }
 
-// Le numéro le plus récent est affiché dès qu'il est lu deux fois de suite, même si d'autres ont été ratés avant.
-// L'historique ne revient jamais en arrière : une lecture qui commence plus loin dans la liste est ignorée.
-// rythme : durée minimale d'un tour, en ms. Plus de nouveaux tirages que le temps écoulé n'en permet = mauvaise lecture.
-class Suivi{
-  constructor(rythme=18e3){ this.rythme=rythme; this.H=null; this.essai=null; this.perdu=0; this.quand=0; this.doute=''; this.fois=0; }
+// Une ligne de tirages suivie dans le temps.
+// Le numéro le plus récent est pris dès qu'il est lu deux fois de suite, même si d'autres ont été ratés avant.
+// Les tirages déjà lus restent en mémoire : le reste de la ligne sert seulement à vérifier que le nouveau numéro en est bien un.
+class Piste{
+  constructor(L,t){ this.H=L.slice(); this.quand=t; this.vues=1; this.sans=0; this.sur=false; this.doute=''; this.fois=0; }
   // Une correction n'est retenue que si la même lecture revient plusieurs fois.
   confirme(cle,n){ if(cle===this.doute) this.fois++; else { this.doute=cle; this.fois=1; } if(this.fois<n) return false; this.doute=''; this.fois=0; return true; }
-  voir(L,t=Date.now()){
-    if(!L||L[0]===null) return null;
-    const m=this.essai&&accorde(this.essai,L); this.essai=L; if(!m) return null; L=m;
-    if(!this.H){ this.H=L.slice(); this.quand=t; return {type:'debut',tirages:L.slice()}; }
+  // undefined : cette lecture n'a rien à voir avec cette ligne.
+  suivre(L,t,rythme){
     const k=decalage(L,this.H);
     if(k===0){
-      this.perdu=0; const vieux=this.H, faux=vieux.map((n,i)=>n!==null&&L[i]!=null&&L[i]!==n?i+':'+L[i]:'').filter(Boolean).join();
+      this.vues++; const vieux=this.H, touche=i=>!this.sur||i<2, faux=vieux.map((n,i)=>n!==null&&touche(i)&&L[i]!=null&&L[i]!==n?i+':'+L[i]:'').filter(Boolean).join();
       const corrige=faux?this.confirme(faux,4):(this.doute='',false), trous=vieux.some((n,i)=>n===null&&L[i]!=null);
-      this.H=vieux.map((n,i)=>corrige?L[i]??n:n??L[i]??null);
+      this.H=vieux.map((n,i)=>corrige&&touche(i)?L[i]??n:n??L[i]??null);
       return trous||corrige?{type:'complete',tirages:this.H.slice()}:null;
     }
     if(k>0){
-      this.perdu=0; if(k>1+Math.floor((t-this.quand)/this.rythme)) return null;
+      // Plus de nouveaux tirages que le temps écoulé n'en permet : mauvaise lecture.
+      this.vues++; if(k>Math.floor((t-this.quand)/rythme)+(this.sur?0:1)) return null;
       if(k>1&&!this.confirme('+'+L.slice(0,k),3)) return null;
-      const n=L.slice(0,k); this.H=n.concat(this.H).slice(0,60); this.quand=t; return {type:'tirages',tirages:n};
+      const n=L.slice(0,k); this.H=n.concat(this.H).slice(0,60); this.quand=t; this.sur=true; return {type:'tirages',tirages:n};
     }
     // Le début de la ligne a été mal repéré : ce sont d'anciens tirages, déjà connus. On cherche mieux.
     for(let d=1;d<Math.min(this.H.length-4,14);d++) if(accorde(this.H.slice(d),L)) return {type:'ancien'};
-    // Une autre ligne, sans rapport : on ne remplace l'historique que si elle dure (le joueur a changé de table).
-    if(++this.perdu<12) return null;
-    this.perdu=0; this.H=L.slice(); this.quand=t; return {type:'debut',tirages:L.slice()};
+  }
+}
+
+// L'historique affiché ne revient jamais en arrière et n'est pas remplacé par une autre ligne de passage :
+// en fin de tour, la vidéo montre la roue, un gros plan ou une animation. Les autres lignes sont suivies à part.
+// On n'en change que si l'autre fait ses preuves (un tirage s'y est ajouté), ou si elle dure : le joueur a changé de table.
+// rythme : durée minimale d'un tour, en ms.
+class Suivi{
+  constructor(rythme=15e3){ this.rythme=rythme; this.essai=null; this.a=null; this.autres=[]; }
+  get H(){ return this.a&&this.a.H; }
+  voir(L,t=Date.now()){
+    if(!L||L[0]===null) return null;
+    const m=this.essai&&accorde(this.essai,L); this.essai=L; if(!m) return null; L=m;
+    const a=this.a; if(!a){ this.a=new Piste(L,t); return {type:'debut',tirages:L.slice()}; }
+    const e=a.suivre(L,t,this.rythme); if(e!==undefined){ a.sans=0; return e; }
+    a.sans++;
+    let o=this.autres.find(p=>p.suivre(L,t,this.rythme)!==undefined);
+    if(!o) this.autres.push(o=new Piste(L,t)); else this.autres=this.autres.filter(p=>p!==o).concat(o);
+    if(this.autres.length>6) this.autres.shift();
+    if(o.vues<25||!(a.sur?a.sans>=(o.sur?40:110)&&o.vues>=30:o.sur||o.vues>a.vues)) return null;
+    a.sans=0; this.autres=this.autres.filter(p=>p!==o).concat(a); this.a=o; o.sans=0; return {type:'debut',tirages:o.H.slice()};
   }
 }
 
