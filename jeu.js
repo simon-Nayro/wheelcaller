@@ -7,7 +7,7 @@ const NIVEAUX=['starter','pro','elite'],NOMS={starter:'Starter',pro:'Pro',elite:
 const OUVRE={strat:{douz:'pro',col:'pro',jb:'elite',t32:'elite'},cov:{70:'pro',80:'pro',90:'pro'},prog:{dal:'pro',par:'elite',fib:'elite'}};
 let niveau='starter',cle='',lecteur=null,open='';
 const permis=(k,v)=>NIVEAUX.indexOf(OUVRE[k]?.[v]||'starter')<=NIVEAUX.indexOf(niveau);
-const NEUF={table:'speed',strat:'num',cov:60,prog:'flat',base:1,max:300,h:[],step:0,wins:0,ses:0,sh:'off',perdu:0,on:0,last:null,hold:0,own:0,kept:0,force:0,ajout:null,vu:0,real:null};
+const NEUF={table:'speed',strat:'num',cov:20,v:2,prog:'flat',base:1,max:300,h:[],step:0,wins:0,ses:0,sh:'off',perdu:0,on:0,last:null,hold:0,own:0,kept:0,force:0,ajout:null,vu:0,real:null};
 let s={...NEUF};
 const seq=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i),ALL=seq(1,36);
 const T={speed:['Speed Roulette','Tirages rapides',35],lightning:['Lightning Roulette','Un numéro simple paie 29 fois, pas 35',29],xxxtreme:['XXXtreme Lightning','Un numéro simple paie 19 fois, pas 35',19],immersive:['Immersive Roulette','Roulette classique filmée de près',35],gold:['Gold Saloon','Roulette classique',35],prive:['Salon Privé','Roulette classique, mises plus élevées',35]};
@@ -35,7 +35,7 @@ function calc(old){
   const sc=n=>(q[n]||0)*.4+(l5.includes(n)?2:0)+(l3.includes(n)?3:0)+(zone(n)===z?1.5:0),N=C[s.cov];
   const p=[...ALL].sort((a,b)=>sc(b)-sc(a)||a-b).slice(0,N).sort((a,b)=>a-b);
   bets=p.map(n=>({n:[n],m:u,p:T[s.table][2]}));say=`${N} numéros, ${F(u)} € chacun`;how='Choisis selon les derniers tirages.'}
- if(s.strat==='coul'){bets=[{n:reds,m:u,p:1}];say=`${nom(cj)}, ${F(u)} €`;how=suite?`Le ${nom(cj).toLowerCase()} est sorti ${serie} fois de suite.`:''}
+ if(s.strat==='coul'){bets=[{n:reds,m:u,p:1}];say=`${suite?'Joue '+nom(cj).toLowerCase():nom(cj)}, ${F(u)} €`;how=suite?`Le ${nom(cj).toLowerCase()} est sorti ${serie} fois de suite.`:''}
  if(s.strat==='douz'){bets=[{n:zn,m:u,p:2}];say=`Douzaine ${zt}, ${F(u)} €`;how=`Cette zone est sortie ${zc} fois sur 5.`}
  if(s.strat==='col'){bets=[{n:kn,m:u,p:2}];say=`Colonne ${k}, ${F(u)} €`;how=`Cette colonne est sortie ${kc} fois sur 5.`}
  if(s.strat==='jb'){bets=[{n:seq(19,36),m:14*u,p:1},{n:seq(13,18),m:5*u,p:5},{n:[0],m:u,p:T[s.table][2]}];say=`James Bond, ${F(20*u)} €`;how=`${F(14*u)} € sur 19 à 36, ${F(5*u)} € sur 13 à 18, ${F(u)} € sur le 0.`}
@@ -43,8 +43,12 @@ function calc(old){
  // Tendance nette = au moins 4 fois sur 5, sauf pour Couleurs. Une couleur sort plus souvent qu'une douzaine : à égalité, la plus rare passe devant.
  // Le robot ne propose que des mises simples : la mise totale ne monte jamais à cause d'une tendance.
  const tip=[['douz',zc,`La douzaine ${zt} est sortie ${zc} fois sur 5.`,zc*2+1],['col',kc,`La colonne ${k} est sortie ${kc} fois sur 5.`,kc*2+.9],['coul',cc,`Le ${cn.toLowerCase()} est sorti ${cc} fois sur 5.`,cc*2]].filter(x=>x[1]>=4&&x[0]!==s.strat&&permis('strat',x[0])).sort((a,b)=>b[3]-a[3])[0];
+ // Hors Numéros, on mise sur des cases du tapis : quelques jetons, jamais un par numéro.
+ const cq=nom(cj),jet={coul:['Un seul jeton',`sur la case ${cq}`,`le ${cq.toLowerCase()} sort`],douz:['Un seul jeton',`sur la case ${['','1st 12','2nd 12','3rd 12'][z]}`,'cette douzaine sort'],col:['Un seul jeton',`sur la case 2 to 1, au bout de la ligne ${k}, ${k+3}, ${k+6}…`,'cette colonne sort'],jb:['3 jetons','sur trois cases du tapis','un de ces numéros sort'],t32:['2 jetons',`sur la case ${cn} et au bout de la ligne ${k}, ${k+3}, ${k+6}…`,'un de ces numéros sort']}[s.strat];
+ // Couleurs, pour qui préfère des numéros : les derniers sortis dans cette couleur, 7 au plus. C'est un constat, ils n'ont pas plus de chances.
+ const alt=s.strat==='coul'?[...new Set(h.filter(n=>col(n)===cj))].slice(0,7):[],au=alt.length*u;
  const net=n=>bets.reduce((a,b)=>a+(b.n.includes(n)?b.m*b.p:-b.m),0),cover=[...new Set(bets.flatMap(b=>b.n))].sort((a,b)=>a-b),w=cover.map(net);
- return{serie,h,l5,zt,zc,cn,cc,go:{num:two,coul:suite,douz:zc>=4,col:kc>=4,jb:jc===5,t32:cc>=4}[s.strat],tip,say,how,cover,net,stake:bets.reduce((a,b)=>a+b.m,0),lo:Math.min(...w),hi:Math.max(...w)}}
+ return{jet,alt,au,u,cq,serie,h,l5,zt,zc,cn,cc,go:{num:two,coul:suite,douz:zc>=4,col:kc>=4,jb:jc===5,t32:cc>=4}[s.strat],tip,say,how,cover,net,stake:bets.reduce((a,b)=>a+b.m,0),lo:Math.min(...w),hi:Math.max(...w)}}
 const opts={table:()=>Object.entries(T).map(([k,v])=>[k,v[0],v[1]]),strat:()=>Object.entries(S).map(([k,v])=>[k,...v]),prog:()=>Object.entries(P).map(([k,v])=>[k,v[0],v[1]()+'<br><em>'+v[2]+'</em>']),
  cov:()=>Object.entries(C).map(([k,n])=>{const g=(T[s.table][2]+1-n)*s.base;return[k,`${k} % (${n} numéros)`,`Sort environ ${k/10} fois sur 10. À ${F(s.base)} € : ${eur(g)} si ça sort, ${eur(-n*s.base)} sinon`]})};
 const arrow='<svg width="16" height="10" viewBox="0 0 16 10" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M2 2l6 6 6-6"/></svg>';
@@ -53,7 +57,7 @@ function draw(){
  const d=calc(),fix=s.strat!=='num',left=s.max+s.ses;
  document.querySelectorAll('.f').forEach(f=>{const k=f.dataset.k,o=opts[k](),lock=k==='cov'&&fix,cur=o.find(x=>x[0]===String(s[k]));
   f.querySelector('.dd')?.remove();f.querySelector('.menu')?.remove();f.querySelector('.fx')?.remove();
-  if(lock)return f.insertAdjacentHTML('beforeend',`<div class="fx">${d.cover.length} numéros sur 37</div>`);
+  if(lock)return f.insertAdjacentHTML('beforeend',`<div class="fx">${d.jet[0]}</div>`);
   const ligne=x=>permis(k,x[0])?`<button data-v="${x[0]}" class="${x===cur?'on':''}" ${x===cur?'aria-current="true"':''}>${x[1]}<small>${x[2]}</small></button>`:`<button disabled>${x[1]}<small>Avec la formule ${NOMS[OUVRE[k][x[0]]]}</small></button>`;
   f.insertAdjacentHTML('beforeend',`<button class="dd" id="dd-${k}" aria-haspopup="true" aria-expanded="${open===k}" aria-labelledby="l-${k} dd-${k}"><span>${cur[1]}</span>${arrow}</button>`+(open===k?`<div class="menu">${o.map(ligne).join('')}</div>`:''))});
  $('tabhint').textContent=s.reconnue?'Reconnue par le robot':'Où je joue';
@@ -66,15 +70,16 @@ function draw(){
  let lg=0,lc='';d.h.slice(0,18).reduce((a,n)=>{const c=col(n),k=c!=='Z'&&c===a[0]?a[1]+1:c==='Z'?0:1;if(k>lg){lg=k;lc=c}return[c,k]},['',0]);
  $('tzl').textContent=sc?'Plus longue série récente':'Zone dominante';$('tz').textContent=sc?`${lc==='R'?'Rouge':'Noir'} (${lg} de suite)`:`${d.zt} (${d.zc} sur 5)`;$('tcl').textContent=sc?'Série en cours':'Couleur dominante';$('tc').textContent=sc?d.h[0]?`${RED.has(d.h[0])?'Rouge':'Noir'} (${d.serie} de suite)`:'Zéro':`${d.cn} (${d.cc} sur 5)`;
  const safe=s.prog==='flat'&&(fix||s.cov<=60);
- $('mode').style.visibility=s.real?'hidden':'';$('mode').innerHTML=safe?s.own||!fix&&s.cov!==60?'Ta stratégie, réglage prudent':'Réglage choisi par le robot':'<button class="lk" id="reset">Revenir au réglage prudent</button>';
+ $('mode').style.visibility=s.real?'hidden':'';$('mode').innerHTML=safe?s.own||!fix&&s.cov!==20?'Ta stratégie, réglage prudent':'Réglage choisi par le robot':'<button class="lk" id="reset">Revenir au réglage prudent</button>';
  $('say').textContent=d.say;$('how').textContent=d.how;
- $('nums').style.gridTemplateColumns=`repeat(${d.cover.length>22?16:d.cover.length===12?12:Math.min(11,d.cover.length)},minmax(0,${d.cover.length<8?64:44}px))`;$('nums').innerHTML=d.cover.map(ball).join('');
- $('res').innerHTML=`<div>Mise totale <strong>${F(d.stake)} €</strong></div><div>Si un numéro sort <strong>${d.lo===d.hi?eur(d.lo):`${eur(d.lo)} à ${eur(d.hi)}`}</strong></div><div>Sinon <strong>${eur(-d.stake)}</strong></div>`;
+ if(d.jet){$('nums').style.gridTemplateColumns='1fr';$('nums').innerHTML=`<p class="jt"><strong>${d.jet[0]}</strong> ${d.jet[1]}</p>`}else{$('nums').style.gridTemplateColumns=`repeat(${d.cover.length>22?16:d.cover.length===12?12:Math.min(11,d.cover.length)},minmax(0,${d.cover.length<8?64:44}px))`;$('nums').innerHTML=d.cover.map(ball).join('');}
+ $('alt').innerHTML=d.alt.length>1&&d.au<=left?`<p><strong>Tu préfères des numéros ?</strong> À la place de la case, les ${d.alt.length} derniers ${d.cq.toLowerCase()}s :</p><div>${d.alt.map(ball).join('')}</div><p>${F(d.u)} € chacun, ${F(d.au)} € en tout. ${d.alt.length} chances sur 37 : ${eur((T[s.table][2]+1)*d.u-d.au)} si l'un sort, ${eur(-d.au)} sinon.</p>`:'';
+ $('res').innerHTML=`<div>Mise totale <strong>${F(d.stake)} €</strong></div><div>Si ${d.jet?d.jet[2]:'un numéro sort'} <strong>${d.lo===d.hi?eur(d.lo):`${eur(d.lo)} à ${eur(d.hi)}`}</strong></div><div>Sinon <strong>${eur(-d.stake)}</strong></div>`;
  const over=d.stake>left,g=over?'stop':d.go?'go':'wait';
  $('sig').className=g;$('sigt').textContent={go:'Joue',wait:'Attends',stop:'Stop'}[g];$('sigw').textContent={go:'La tendance est nette.',wait:'Pas de tendance nette '+{num:'sur les numéros',coul:'sur les couleurs',douz:'sur les douzaines',col:'sur les colonnes',jb:'pour James Bond',t32:'pour le 3/2'}[s.strat]+'.',stop:left<=0?'Ton budget de jeu est épuisé.':'Cette mise dépasse ce qu\'il te reste.'}[g];
  $('bet').textContent=s.on?'Annuler':'J\'ai misé';
  // Attends ou Stop : pas de mise affichée, pour ne pas contredire le signal.
- const f=g==='wait'&&s.force,no=g!=='go'&&!f;$('force').hidden=g!=='wait';$('force').textContent=f?'Annuler':'Jouer quand même';if(f)$('how').textContent='Le robot conseille d\'attendre. C\'est toi qui décides.';$('nums').hidden=$('res').hidden=no;
+ const f=g==='wait'&&s.force,no=g!=='go'&&!f;$('force').hidden=g!=='wait';$('force').textContent=f?'Annuler':'Jouer quand même';if(f)$('how').textContent='Le robot conseille d\'attendre. C\'est toi qui décides.';$('nums').hidden=$('res').hidden=$('alt').hidden=no;
  if(no){$('say').textContent=g==='wait'?'Ne mise pas ce tour':'Ne mise plus';$('how').textContent=g==='wait'?'Le robot te dira quand la tendance sera nette.':left<=0?'Ta partie est finie pour aujourd\'hui.':'Baisse ta mise de départ ou arrête-toi là.'}
  // Une proposition seulement si la stratégie en cours n'a plus de tendance nette, et pas dans les 5 tirages après un choix.
  const tip=g==='wait'&&!f&&!s.real&&!s.hold&&d.tip;$('tip').hidden=!tip;
@@ -103,7 +108,7 @@ function etat(n){
   :lit&&!n?['idle','Un instant','Le robot cherche ta table.','Je cherche les derniers numéros','Laisse la fenêtre de ta table bien visible.','',0]
   :n<5?['wait','Attends','Il faut 5 tirages pour voir une tendance.',`Encore ${manq} tirage${pl}`,lit?'Le robot attend les prochains tirages.':'Ajoute les derniers numéros sortis à ta table, du plus ancien au plus récent.',lit?'':'Ajouter un tirage',0]:null;
  $('dem').hidden=!e||!(e[5]||e[6]);if(!e||s.real)return;
- $('force').hidden=$('tip').hidden=$('nums').hidden=$('res').hidden=true;$('warn').textContent='';$('how').className='k';
+ $('force').hidden=$('tip').hidden=$('nums').hidden=$('res').hidden=$('alt').hidden=true;$('warn').textContent='';$('how').className='k';
  $('sig').className=e[0];$('sigt').textContent=e[1];$('sigw').textContent=e[2];$('say').textContent=e[3];$('how').textContent=e[4];$('d1').textContent=e[5];$('d1').hidden=!e[5];$('d2').hidden=!e[6]}
 
 function tirage(n){s.force=0;s.last=s.h.length>=5?{n,v:calc().net(n)}:null;s.on=0;s.hold=Math.max(0,s.hold-1);s.h=[n,...s.h].slice(0,60);s.vu=Date.now()}
@@ -117,14 +122,14 @@ function bet(){if(s.on){Object.assign(s,s.back);s.on=0;return draw()}
  draw()}
 function redo(){s.step=s.wins=0;if(s.on)s.back={...s.back,step:0,wins:0};if(s.last)s.last.vieux=1}
 function set(k,v){if(!permis(k,v))return;s[k]=k==='cov'?+v:v;
- if(k==='strat'){s.force=0;s.cov=60;s.prog='flat';s.hold=5;s.own=1;s.kept=0}
+ if(k==='strat'){s.force=0;s.cov=20;s.prog='flat';s.hold=5;s.own=1;s.kept=0}
  if(k==='table'){s.reconnue=0;s.force=s.hold=s.kept=0;if(s.sh!=='on'){s.h=[];s.last=null;s.on=0;if(s.sh==='stop')s.sh='off'}}
  if(k!=='cov')redo()}
 
 document.addEventListener('click',e=>{const dd=e.target.closest('.dd'),o=e.target.closest('.menu button'),f=e.target.closest('.f');
  if(o){if(o.disabled)return;const k=f.dataset.k;set(k,o.dataset.v);open='';draw();$('dd-'+k).focus()}
  else if(dd){const k=f.dataset.k;open=open===k?'':k;draw();$('dd-'+k).focus()}
- else if(e.target.id==='reset'){s.cov=60;s.prog='flat';redo();draw()}
+ else if(e.target.id==='reset'){s.cov=20;s.prog='flat';redo();draw()}
  else if(open&&!e.target.closest('.menu')){open='';draw()}});
 document.addEventListener('keydown',e=>{if(!open)return;const k=open,b=[...document.querySelectorAll('.menu button:enabled')],i=b.indexOf(document.activeElement);
  if(e.key==='Escape'){open='';draw();$('dd-'+k).focus()}
@@ -182,7 +187,7 @@ function garde(){if(cle)try{localStorage.setItem(cle,JSON.stringify({...(s.real|
 function nouvelle(){const j=new Date().toDateString();if(s.jour===j||Date.now()-s.vu<36e5)return;s.jour=j;s.ses=s.step=s.wins=s.on=0}
 function ouvrir(c){
  niveau=NIVEAUX.includes(c.niveau)?c.niveau:'elite';
- if(!cle){cle='wc_partie_'+c.id;try{s={...NEUF,...JSON.parse(localStorage.getItem(cle)),real:null}}catch{s={...NEUF}}
+ if(!cle){cle='wc_partie_'+c.id;try{const g=JSON.parse(localStorage.getItem(cle))||{};if(g.v!==2&&g.cov===60)g.cov=20;s={...NEUF,...g,v:2,real:null}}catch{s={...NEUF}}
   if(s.sh==='on')s.sh='stop';s.perdu=0;
   // Des tirages trop vieux ne disent plus rien de la table.
   if(Date.now()-s.vu>9e5){s.h=[];s.last=null;s.on=0;s.sh='off'}
