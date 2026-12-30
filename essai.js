@@ -21,7 +21,7 @@ let D=lit(CLE)||{comptes:[],session:null,codes:[{id:'c1',code:'BIENVENUE20',disc
 const garde=()=>localStorage.setItem(CLE,JSON.stringify(D));
 const abonne=(p,j=20)=>({statut:'abonne',pack:p,essai_utilise:true,prochain_paiement:iso(j),prochain_montant:tarif(p).prix,carte_fin:'4242'});
 const PERSO={
-  essai:{statut:'essai',pack:'pro',essai_utilise:true,essai_fin:iso(5),prochain_paiement:iso(5),prochain_montant:999,carte_fin:'4242'},
+  essai:{souscrit_le:iso(-2),statut:'essai',pack:'pro',essai_utilise:true,essai_fin:iso(5),prochain_paiement:iso(5),prochain_montant:999,carte_fin:'4242'},
   abonne:abonne('pro'), starter:abonne('starter'), elite:abonne('elite'),
   pause:{...abonne('pro',22),statut:'pause',pause_debut:iso(-8),pause_fin:iso(22)},
   impaye:{...abonne('pro',-2),statut:'impaye'},
@@ -34,7 +34,7 @@ if(PERSO[Q.get('compte')]){ ouvre(Q.get('compte')); history.replaceState(null,''
 
 const moi=()=>D.comptes.find(c=>c.id===D.session)||null, parEmail=e=>D.comptes.find(c=>c.email===String(e).trim().toLowerCase());
 const acces=c=>c.is_admin||['essai','abonne','offert'].includes(c.statut)||c.statut==='pause'&&Date.now()<Date.parse(c.pause_debut);
-const vue=c=>{ const {mdp,confirme,...r}=c; return {...r,acces:acces(c),niveau:c.is_admin||c.statut==='essai'?'elite':acces(c)?c.pack:null}; };
+const vue=c=>{ const {mdp,confirme,...r}=c; return {...r,renonciation_fin:c.souscrit_le&&!c.renonce?new Date(Date.parse(c.souscrit_le)+14*J).toISOString():null,acces:acces(c),niveau:c.is_admin||c.statut==='essai'?'elite':acces(c)?c.pack:null}; };
 const factures=c=>c.pays?c.pays.map((p,i)=>({id:c.id+i,user_id:c.id,pack:c.pack,montant:p[1],rembourse:0,statut:p[2],le:p[0],facture:null})):c.statut==='inscrit'||c.statut==='essai'||!c.pack?[]:[{id:'f2',montant:tarif(c.pack).prix,j:-10},{id:'f1',montant:tarif(c.pack).premier_mois,j:-40}].map(f=>({id:f.id+c.id,user_id:c.id,pack:c.pack,montant:f.montant,rembourse:0,statut:'paye',le:iso(f.j),facture:null}));
 const err=code=>({data:{session:null},error:{code}}), ok=data=>({data,error:null}), non=erreur=>ok({erreur});
 const carte=(c,pack,code,j=7)=>{ const q=new URLSearchParams({u:c.id,pack,j}); if(code)q.set('code',code); return {url:'essai-carte.html?'+q}; };
@@ -60,6 +60,7 @@ const F={
   abonnement(d){
     const c=moi(); if(!c) return {erreur:'connexion'};
     if(d.action==='demarrer') return carte(c,d.pack,d.code,d.jeton?30:7);
+    if(d.action==='renoncer'){ if(!c.souscrit_le||c.renonce||Date.parse(c.souscrit_le)+14*J<Date.now()) return {erreur:'pas_abonne'}; Object.assign(c,VIDE,{statut:'parti',essai_utilise:true,renonce:d.nom,is_admin:c.is_admin}); garde(); return {ok:true}; }
     if(d.action==='carte') return {url:'essai-carte.html?u='+c.id+'&carte=1'};
     if(!['essai','abonne','pause','impaye'].includes(c.statut)) return {erreur:'pas_abonne'};
     const commence=c.statut==='pause'&&Date.now()>=Date.parse(c.pause_debut);

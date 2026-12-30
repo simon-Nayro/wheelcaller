@@ -95,8 +95,9 @@ async function wcAppel(fonction, corps){
 }
 
 // Partenaire du lien wheelcaller.com/?ref=nom : le dernier lien cliqué compte, pendant WC_REF_JOURS.
-// Avant la mise en ligne : vérifier si l'accord du visiteur est nécessaire (cookies).
+// Rien n'est gardé sans l'accord du visiteur (comme un cookie) : accueil.js le demande quand wcRefDemande n'est pas vide.
 const WC_REF_JOURS = 30;
+let wcRefDemande = '';
 function wcRef(){
   try {
     const r = JSON.parse(localStorage.getItem('wc_ref'));
@@ -107,9 +108,16 @@ function wcRef(){
 }
 {
   const ref = (new URLSearchParams(location.search).get('ref') || '').toLowerCase();
-  if(/^[a-z0-9-]{1,60}$/.test(ref)) 
-    localStorage.setItem('wc_ref', JSON.stringify({ nom: ref, fin: Date.now() + WC_REF_JOURS * 864e5 }));
+  if(/^[a-z0-9-]{1,60}$/.test(ref) && ref !== wcRef()) wcRefDemande = ref;
 }
+function wcRefRepond(oui){
+  if(oui && wcRefDemande) try { localStorage.setItem('wc_ref', JSON.stringify({ nom: wcRefDemande, fin: Date.now() + WC_REF_JOURS * 864e5 })); } catch(e) {}
+  wcRefDemande = '';
+  const u = new URL(location.href); u.searchParams.delete('ref'); history.replaceState(null, '', u); // la question n'est pas reposée au rechargement
+}
+
+// Version des conditions acceptées, gardée comme preuve avec la date. À changer à chaque nouvelle version de conditions.html.
+const WC_CGV = '2026-12-30';
 
 // Étape 1, dès l'email : { email, password, majeur, relance } -> {ok:true}. Ne pas envoyer relance : voir supabase/README.md.
 const wcCommencer = d => wcAppel('inscription', { ref: wcRef(), ...d, action:'commencer' });

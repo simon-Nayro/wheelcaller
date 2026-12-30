@@ -11,7 +11,7 @@ let ici='';
 const etape=()=>$('pas').textContent=ETAPE[ici]&&I.mode==='neuf'?tr`Étape ${ETAPE[ici]} sur 3`:'';
 const pas=n=>{ici=n;document.querySelectorAll('.et').forEach(e=>e.hidden=e.id!=='s-'+n);$('app').hidden=true;$('sign').hidden=false;etape();scrollTo(0,0);$('s-'+n).querySelector('h1').focus({preventScroll:true})};
 const accueil=()=>{ici='';$('app').hidden=false;$('sign').hidden=true;scrollTo(0,0)};
-const jeu=()=>location.replace('app.html');
+const abo=Q.has('abonnement'),jeu=()=>location.replace('app.html'+(abo?'#abonnement':''));
 const note=o=>{try{o?sessionStorage.setItem('wc_insc',JSON.stringify(o)):sessionStorage.removeItem('wc_insc')}catch{}},relit=()=>{try{return JSON.parse(sessionStorage.getItem('wc_insc'))||{}}catch{return{}}};
 // Un envoi à la fois. f renvoie le message à afficher, ou rien.
 const envoi=async(btn,err,f)=>{if(occupe)return;occupe=true;btn.disabled=true;$(err).textContent='';let m='';try{m=await f()||''}catch(e){console.error(e);m=tr(PANNE)}$(err).textContent=m;occupe=false;btn.disabled=false};
@@ -102,7 +102,10 @@ let nouveau=false;sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY'){no
  if(ins==='ok')return confirme(email);
  if(ins==='annulee'){inscrire();$('em').value=email;$('maj').checked=true;$('e1').textContent=tr('Ta carte n\'a pas été donnée. Entre ton mot de passe pour reprendre.');return}
  if(session){const a=$('login');a.textContent=tr('Mon écran de jeu');a.onclick=jeu;if(co)jeu();return}
- if(co)connexion();
+ if(co)connexion(abo?tr('Connecte-toi pour voir ou annuler ton abonnement.'):'');
 })();
+// Visiteur venu par un lien partenaire : on lui demande avant de garder quoi que ce soit.
+if(wcRefDemande)$('refb').hidden=false;
+for(const[b,oui]of[['ro',true],['rn',false]])$(b).onclick=()=>{wcRefRepond(oui);$('refb').hidden=true};
 montants();
 }
