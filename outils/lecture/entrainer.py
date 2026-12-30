@@ -14,6 +14,19 @@ def prep(sig,box):
     a=yy.astype(int);b=xx.astype(int);fy=(yy-a)[:,None];fx=(xx-b)[None]
     g=(P[a][:,b]*(1-fy)+P[a+1][:,b]*fy)*(1-fx)+(P[a][:,b+1]*(1-fy)+P[a+1][:,b+1]*fy)*fx
     out[:,ok]=g[:,ok]; m=out.max(); return out/m if m>0 else out
+def video(im,h,r):
+    # petit texte coloré dans une vidéo compressée (YouTube) : la couleur y est deux fois moins fine que la lumière
+    fd=[r.randint(0,60)]*3; tx=(r.randint(95,235),r.randint(10,60),r.randint(10,55)) if r.random()<.65 else (235,232,220)
+    if r.random()<.25: fd,tx=[r.randint(150,215),r.randint(135,205),r.randint(40,95)],(250,246,225)
+    k=1 if h<15 else r.uniform(8,14)/h
+    a=np.asarray(im.resize((max(4,round(im.width*k)),max(4,round(im.height*k))),Image.LANCZOS),np.float32)[...,None]/255; h*=k
+    c=Image.fromarray(np.clip(np.array(fd)*(1-a)+np.array(tx)*a,0,255).astype(np.uint8))
+    for _ in range(r.choice([1,1,2])):
+        b=io.BytesIO(); c.save(b,'JPEG',quality=r.randint(30,85),subsampling=2); c=Image.open(b).convert('RGB')
+    if r.random()<.6:
+        k=r.uniform(.85,1.7); h*=k; c=c.resize((max(4,round(c.width*k)),max(4,round(c.height*k))),r.choice([Image.BICUBIC,Image.BILINEAR]))
+    d=np.abs(np.asarray(c,np.float32)-np.array(fd)).max(2)
+    return Image.fromarray(np.clip(d/max(1,d.max())*255,0,255).astype(np.uint8)),h
 def one(seed):
     r=random.Random(seed); 
     while 1:
@@ -26,10 +39,12 @@ def one(seed):
         h=r.choice([6,7,8,9,10,12,14,18,22,28]) if r.random()<.8 else r.uniform(6,30); s=h/(bb[3]-bb[1])
         dx,dy=r.random(),r.random(); nw,nh=int(im.width*s)+2,int(im.height*s)+2
         im=im.transform((nw,nh),Image.AFFINE,(1/s,0,-dx/s,0,1/s,-dy/s),Image.BICUBIC) if s>.9 else im.resize((max(3,round(im.width*s*r.uniform(.93,1.07))),max(3,round(im.height*s))),Image.LANCZOS,box=(dx/s*.5,dy/s*.5,im.width,im.height))
+        if r.random()<.45:
+            im,h=video(im,h,r)
         if r.random()<.35: im=im.filter(ImageFilter.GaussianBlur(r.uniform(.2,.06*h+.2)))
         if r.random()<.5:
             b=io.BytesIO(); im.save(b,'JPEG',quality=r.randint(25,95)); im=Image.open(b)
-        if h<13 and r.random()<.65:
+        if h<13 and r.random()<.5:
             k=r.uniform(1.2,2.6); h*=k; im=im.resize((max(3,round(im.width*k)),max(3,round(im.height*k))),r.choice([Image.BICUBIC,Image.BILINEAR,Image.LANCZOS]))
         a=np.asarray(im,np.float32)/255; a=a+np.random.RandomState(seed%2**31).normal(0,r.uniform(0,.06),a.shape)
         a=np.clip((a-.1)/.9,0,1); th=r.uniform(.3,.5)*a.max(); m=a>th

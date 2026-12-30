@@ -10,7 +10,7 @@ const permis=(k,v)=>NIVEAUX.indexOf(OUVRE[k]?.[v]||'starter')<=NIVEAUX.indexOf(n
 const NEUF={table:'speed',strat:'num',cov:60,prog:'flat',base:1,max:300,h:[],step:0,wins:0,ses:0,sh:'off',perdu:0,on:0,last:null,hold:0,own:0,kept:0,force:0,ajout:null,vu:0,real:null};
 let s={...NEUF};
 const seq=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i),ALL=seq(1,36);
-const T={speed:['Speed Roulette','Tirages rapides',35],lightning:['Lightning Roulette','Un numéro simple paie 29 fois, pas 35',29],immersive:['Immersive Roulette','Roulette classique filmée de près',35],gold:['Gold Saloon','Roulette classique',35],prive:['Salon Privé','Roulette classique, mises plus élevées',35]};
+const T={speed:['Speed Roulette','Tirages rapides',35],lightning:['Lightning Roulette','Un numéro simple paie 29 fois, pas 35',29],xxxtreme:['XXXtreme Lightning','Un numéro simple paie 19 fois, pas 35',19],immersive:['Immersive Roulette','Roulette classique filmée de près',35],gold:['Gold Saloon','Roulette classique',35],prive:['Salon Privé','Roulette classique, mises plus élevées',35]};
 const S={num:['Numéros','Plusieurs numéros à la fois'],coul:['Couleurs','Rouge ou noir'],douz:['Douzaines','Un groupe de 12 : 1 à 12, 13 à 24 ou 25 à 36'],col:['Colonnes','Une des 3 colonnes de la table'],jb:['James Bond','Trois mises, tout sauf 1 à 12'],t32:['3/2','Une couleur et une colonne']};
 const C={60:22,70:25,80:29,90:32};
 const e=(...a)=>a.map(x=>x*s.base+' €').join(', ');
@@ -52,6 +52,7 @@ function draw(){
   if(lock)return f.insertAdjacentHTML('beforeend',`<div class="fx">${d.cover.length} numéros sur 37</div>`);
   const ligne=x=>permis(k,x[0])?`<button data-v="${x[0]}" class="${x===cur?'on':''}" ${x===cur?'aria-current="true"':''}>${x[1]}<small>${x[2]}</small></button>`:`<button disabled>${x[1]}<small>Avec la formule ${NOMS[OUVRE[k][x[0]]]}</small></button>`;
   f.insertAdjacentHTML('beforeend',`<button class="dd" id="dd-${k}" aria-haspopup="true" aria-expanded="${open===k}" aria-labelledby="l-${k} dd-${k}"><span>${cur[1]}</span>${arrow}</button>`+(open===k?`<div class="menu">${o.map(ligne).join('')}</div>`:''))});
+ $('tabhint').textContent=s.reconnue?'Reconnue par le robot':'Où je joue';
  $('covhint').textContent=fix?'Décidée par la stratégie':'Combien de numéros je joue';
  $('hist').innerHTML=d.h.slice(0,18).map(ball).join('')+vide(18-d.h.length);$('five').innerHTML=d.l5.map(ball).join('')+vide(5-d.l5.length);
  $('lv').textContent=s.max+' €';$('lm').disabled=!li;$('lp').disabled=li===L.length-1;$('bv').textContent=s.base+' €';$('bm').disabled=!mi;$('bp').disabled=mi===M.length-1;$('bh').textContent={num:'Sur chaque numéro',jb:'Multipliée par 20',t32:'Multipliée par 5'}[s.strat]||'À chaque tour';
@@ -79,6 +80,7 @@ function draw(){
  $('ses').textContent=Math.abs(s.ses)+' € '+(s.ses<0?'perdus':'gagnés');$('ses').className=s.ses<0?'neg':'pos';
  garde()}
 // Sans tirages sûrs, le robot ne donne aucun signal : il dit ce qui lui manque.
+const VIEUX=15e4;let perime=0;setInterval(()=>{const p=s.sh==='on'&&!s.real&&Date.now()-s.vu>VIEUX?1:0;if(p!==perime){perime=p;draw()}},5000);
 function etat(n){
  const m=s.real?'on':s.sh,manq=5-n,pl=manq>1?'s':'',lit=m==='on';
  $('sht').className=lit&&!s.perdu?'on':'';$('sht').textContent=s.real||m==='off'||m==='stop'?'':lit?s.perdu?'Partage en cours':'Lecture en cours':'Saisie à la main';
@@ -89,6 +91,7 @@ function etat(n){
  const e=m==='off'?['idle','Prêt','Il ne manque que les tirages de ta table.','Partage ton écran','Le robot lira chaque tirage de ta table tout seul.','Partager mon écran',1]
   :m==='stop'?['idle','Lecture arrêtée','Le robot ne voit plus ta table.','Partage ton écran pour reprendre','Le robot lira chaque tirage de ta table tout seul.','Partager mon écran',1]
   :lit&&s.perdu?['idle','Je ne vois pas ta table','Le robot ne trouve pas les derniers numéros.','Agrandis la fenêtre de ta table','La ligne des derniers numéros doit être visible. La lecture reprend toute seule.','Choisir une autre fenêtre',1]
+  :lit&&n>=5&&Date.now()-s.vu>VIEUX?['idle','Je patiente','Aucun nouveau numéro depuis plus de 2 minutes.','J\'attends le prochain tirage','Vérifie que ta table n\'est pas en pause. Le conseil revient dès le prochain numéro.','',0]
   :lit&&!n?['idle','Un instant','Le robot cherche ta table.','Je cherche les derniers numéros','Laisse la fenêtre de ta table bien visible.','',0]
   :n<5?['wait','Attends','Il faut 5 tirages pour voir une tendance.',`Encore ${manq} tirage${pl}`,lit?'Le robot attend les prochains tirages.':'Ajoute les derniers numéros sortis à ta table, du plus ancien au plus récent.',lit?'':'Ajouter un tirage',0]:null;
  $('dem').hidden=!e||!(e[5]||e[6]);if(!e||s.real)return;
@@ -107,7 +110,7 @@ function bet(){if(s.on){Object.assign(s,s.back);s.on=0;return draw()}
 function redo(){s.step=s.wins=0;if(s.on)s.back={...s.back,step:0,wins:0};if(s.last)s.last.vieux=1}
 function set(k,v){if(!permis(k,v))return;s[k]=k==='cov'?+v:v;
  if(k==='strat'){s.force=0;s.cov=60;s.prog='flat';s.hold=5;s.own=1;s.kept=0}
- if(k==='table'){s.force=s.hold=s.kept=0;if(s.sh!=='on'){s.h=[];s.last=null;s.on=0;if(s.sh==='stop')s.sh='off'}}
+ if(k==='table'){s.reconnue=0;s.force=s.hold=s.kept=0;if(s.sh!=='on'){s.h=[];s.last=null;s.on=0;if(s.sh==='stop')s.sh='off'}}
  if(k!=='cov')redo()}
 
 document.addEventListener('click',e=>{const dd=e.target.closest('.dd'),o=e.target.closest('.menu button'),f=e.target.closest('.f');
@@ -144,7 +147,10 @@ function lu(e){
  if(e.type==='debut'){const h=e.tirages.filter(n=>n!==null);s.perdu=0;s.ajout=null;s.vu=Date.now();
   if(h.slice(0,8).join()===s.h.slice(0,8).join())return;
   s.h=h;s.last=null;s.on=s.force=0}
- if(e.type==='tirages'){const t=[...e.tirages].reverse();if(s.ajout!==null&&t[0]===s.ajout)t.shift();s.ajout=null;s.perdu=0;t.forEach(tirage)}
+ if(e.type==='tirages'){const t=e.tirages.filter(n=>n!==null).reverse();if(s.ajout!==null&&t[0]===s.ajout)t.shift();s.ajout=null;s.perdu=0;t.forEach(tirage)}
+ if(e.type==='complete'&&s.ajout===null)s.h=e.tirages.filter(n=>n!==null);
+ // La table se reconnaît à ses multiplicateurs : les gains affichés doivent être les siens.
+ if(e.type==='table'&&s.table!==e.table){s.table=e.table;s.reconnue=1;s.force=0;redo()}
  if(e.type==='cherche')s.perdu=1;
  if(e.type==='vu')s.perdu=0;
  if(e.type==='fin'){lecteur=null;s.sh='stop';s.perdu=s.force=0}}
