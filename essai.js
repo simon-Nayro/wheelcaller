@@ -4,7 +4,12 @@
 (()=>{
 const Q=new URLSearchParams(location.search), lit=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 if(!/^(localhost|127\.0\.0\.1)$|-git-.*\.vercel\.app$/.test(location.hostname)) return;
+// Retour d'un lien d'email (Supabase ou nos relances) : le nouvel onglet doit rester sur la vraie base. « code » est le code promo sur essai-carte.html.
+const H=new URLSearchParams(location.hash.slice(1)), RETOUR=['access_token','error_code','token_hash','code','reprise','stop-relances'];
+const retour=!/\/essai-carte(\.html)?$/.test(location.pathname)&&RETOUR.some(k=>Q.has(k)||H.has(k));
 if(Q.has('essai')) sessionStorage.setItem('wc_essai_non',Q.get('essai')==='non'?'1':'');
+else if(Q.has('compte')) sessionStorage.setItem('wc_essai_non','');
+else if(retour) sessionStorage.setItem('wc_essai_non','1');
 if(sessionStorage.getItem('wc_essai_non')) return;
 
 const J=864e5, iso=j=>new Date(Date.now()+j*J).toISOString(), CLE='wc_essai';
