@@ -30,7 +30,7 @@ export function accuse(r: Obj, rembourse: number) {
     };
 }
 
-async function rembourse(id: string) {
+export async function rembourse(id: string) {
   let total = 0;
   for (const f of (await stripe("GET", "invoices", { subscription: id, limit: 100 })).data) {
     if (f.status === "open") await stripe("POST", `invoices/${f.id}/void`); // facture refusée : plus rien à payer

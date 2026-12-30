@@ -39,6 +39,8 @@ La base garde chaque accord avec la date du serveur (`private.accords_cgv`). Pas
 Renonciation (conditions, 2.11) : `mon_compte()` donne `souscrit_le` et `renonciation_fin` (`null` sans contrat ou droit déjà utilisé). Bouton seulement si elle est à venir.
 `wcAbonnement('renoncer', {nom})` -> `{ok:true}` : accès fermé tout de suite, tout est remboursé, accusé par email. Si Stripe ou Brevo est en panne, la demande et sa date
 sont gardées et `rappels` termine à l'heure suivante. Un deuxième clic ne rembourse pas deux fois. Installée le 30/12/2026 (fonctions au commit 9c107fc).
+Abus (règle de Simon, 30/12/2026, migration `anti_abus`) : un essai gratuit par compte et par carte, un seul retour après une renonciation. `mon_compte()` donne `blocage` :
+`'essai'` (carte déjà vue : abonnement possible sans essai), `'compte'` (deux renonciations : plus d'abonnement), sinon `null` ; et `renonciations` (nombre, pour prévenir avant la deuxième).
 Rien à afficher pour la relance (décision de Simon, 30/12/2026) : ne pas envoyer `relance`. Le n° 1, purement pratique, part tout seul, une fois.
 Les n° 2 et 3 (prix, mois offert) ne partent qu'avec `relance: true`, donc avec un accord clair du joueur (CNIL). Rien ne le demande aujourd'hui : ils ne partent pas.
 La politique de confidentialité doit annoncer cet email.

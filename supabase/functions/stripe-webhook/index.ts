@@ -1,6 +1,7 @@
 // Seul endroit qui ouvre ou ferme un accès payant, après vérification de la signature Stripe.
-import { couponPremierMois, couponPromo, euros, jour, langueDe, type Obj, profil, rpc, sb, SITES, stripe, synchronise, tarif } from "../_shared/commun.ts";
+import { abonnementStripe, couponPremierMois, couponPromo, euros, jour, langueDe, type Obj, profil, rpc, sb, SITES, stripe, synchronise, tarif } from "../_shared/commun.ts";
 import { envoie, page } from "../_shared/email.ts";
+import { rembourse } from "../_shared/renonciation.ts";
 
 export async function validSignature(body: string, header: string, secret: string, now = Date.now() / 1000) {
   const parts = header.split(",").map((p) => p.trim().split("="));
@@ -65,6 +66,57 @@ async function bienvenue(user: string, s: Obj, pack: string, paye: number) {
   if (!e.ok && e.status !== 429) throw new Error(`email ${e.status}`); // 429 : déjà envoyé il y a moins d'une minute
 }
 
+// Carte déjà vue (essai refusé) ou deux renonciations (abonnement refusé) : règle dans la migration anti_abus.
+export function refus(r: Obj) {
+  const l = langueDe(r), en = l === "en", somme = r.rembourse ? euros(r.rembourse, l) : "";
+  if (r.verdict === "bloque") {
+    return en
+      ? { subject: "Your WheelCaller subscription could not be opened", htmlContent: page([
+        "This account or this card has already been used for two contract withdrawals. A new subscription is no longer possible.",
+        somme ? `The ${somme} you just paid are being refunded to the same card.` : "You have not been charged.",
+        "If you think this is a mistake, write to us.",
+      ]) }
+      : { subject: "Ton abonnement WheelCaller n'a pas pu être ouvert", htmlContent: page([
+        "Ce compte ou cette carte a déjà servi à deux renonciations. Un nouvel abonnement n'est plus possible.",
+        somme ? `Les ${somme} que tu viens de payer te sont remboursés sur la même carte.` : "Rien n'a été prélevé.",
+        "Si tu penses que c'est une erreur, écris-nous.",
+      ]) };
+  }
+  return en
+    ? { subject: "Your free trial has already been used", htmlContent: page([
+      "This card has already been used on WheelCaller, and the free trial is only available once. You have not been charged.",
+      "You can still subscribe, without a free trial.",
+    ], "Choose my plan", r.lien) }
+    : { subject: "Ton essai gratuit a déjà été utilisé", htmlContent: page([
+      "Cette carte a déjà servi sur WheelCaller, et l'essai gratuit n'est possible qu'une fois. Rien n'a été prélevé.",
+      "Tu peux quand même t'abonner, sans essai gratuit.",
+    ], "Choisir ma formule", r.lien) };
+}
+
+// Vrai : abonnement arrêté, rien d'autre à faire. Peut être relancé sans risque.
+async function carteRefusee(id: string, prevenir: boolean): Promise<boolean> {
+  const { s } = await abonnementStripe(id), user = s.metadata?.wc_user, empreinte = s.default_payment_method?.card?.fingerprint;
+  if (!user || !empreinte || s.status === "incomplete") return false;
+  const verdict = await rpc("carte_controle", { p_user: user, p_abonnement: id, p_empreinte: empreinte, p_essai: !!s.trial_end });
+  if (verdict === "ok") return false;
+  if (s.status !== "canceled") await stripe("DELETE", `subscriptions/${id}`);
+  await synchronise(id);
+  const somme = await rembourse(id);
+  if (!prevenir) return true;
+  const r = await sb(`/auth/v1/admin/users/${user}`);
+  if (!r.ok) throw new Error(`utilisateur ${r.status}`);
+  const u = await r.json(), langue = langueDe(await profil(`id=eq.${user}`));
+  let lien = `${SITES[0]}/app.html?lang=${langue}`;
+  if (verdict === "deja_essaye" && !u.email_confirmed_at) {
+    // Email pas encore validé : ce lien le valide et connecte, à la place de l'email de bienvenue.
+    const g = await sb("/auth/v1/admin/generate_link", "POST", { type: "magiclink", email: u.email, redirect_to: `${SITES[0]}/app.html` });
+    if (!g.ok) throw new Error(`lien ${g.status}`);
+    lien = (await g.json()).action_link;
+  }
+  if (!await envoie(u.email, refus({ verdict, langue, rembourse: somme, lien }))) throw new Error("email non parti");
+  return true;
+}
+
 async function traite(type: string, o: Obj, avant: Obj) {
   if (type === "charge.refunded") {
     const l = await stripe("GET", "invoice_payments", { "payment[type]": "payment_intent", "payment[payment_intent]": o.payment_intent });
@@ -85,6 +137,9 @@ async function traite(type: string, o: Obj, avant: Obj) {
   const id = type.startsWith("customer.subscription.") ? o.id
     : facture ? o.parent?.subscription_details?.subscription ?? o.subscription : o.subscription;
   if (!id) return;
+  // Avant toute ouverture d'accès. L'email part avec la fin de la page de paiement, une seule fois.
+  const fini = type === "checkout.session.completed";
+  if ((fini || type === "customer.subscription.created") && await carteRefusee(id, fini)) return;
   const { s, etat, a } = await synchronise(id);
   if (!a) return; // un autre produit du même compte Stripe
   const m = s.metadata, user = m.wc_user;
