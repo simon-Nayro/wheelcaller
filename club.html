@@ -256,6 +256,8 @@ html,body{background:var(--bg);color:var(--ivory);font-family:"Barlow Condensed"
 #toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:rgba(255,128,96,.15);border:1px solid rgba(255,128,96,.3);color:var(--vip2);font-family:"Bebas Neue",sans-serif;font-size:13px;letter-spacing:2px;padding:8px 18px;border-radius:3px;z-index:400;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
 #toast.show{opacity:1}
 </style>
+  <script src="vendor/supabase-2.121.0.js"></script>
+  <script src="wc-auth.js"></script>
 </head>
 <body>
 
@@ -279,7 +281,6 @@ html,body{background:var(--bg);color:var(--ivory);font-family:"Barlow Condensed"
   <input type="password" class="gate-inp" id="gPwd" placeholder="MOT DE PASSE" style="margin-top:8px">
   <button class="gate-btn" onclick="gateLogin()">👑 ACCÉDER AU CLUB VIP</button>
   <div class="gate-err" id="gErr">Accès réservé aux membres VIP · Abonnement 49.99€/mois</div>
-  <div style="margin-top:14px;font-size:10px;color:rgba(255,128,96,.25);letter-spacing:1px">DEMO : tapez n'importe quel email + mot de passe</div>
 </div>
 
 <!-- ══ VIDEO PLAYER OVERLAY ══ -->
@@ -516,26 +517,36 @@ let vidFilter = 'tous';
 let lbMode = 'sessions';
 
 // ══ GATE ══
-function gateLogin(){
+function gateError(msg){
+  const g=document.getElementById('gErr'); g.textContent=msg; g.style.display='block';
+}
+
+async function gateLogin(){
   const e = document.getElementById('gEmail').value.trim();
-  const p = document.getElementById('gPwd').value.trim();
-  if(!e || !p){ document.getElementById('gErr').style.display='block'; return; }
-  const name = e.split('@')[0].replace(/[^a-zA-Z0-9]/g,' ').trim().toUpperCase() || 'VIP';
-  currentUser = { name, email:e, initial:name[0].toUpperCase() };
+  const p = document.getElementById('gPwd').value;
+  if(!e || !p){ gateError('Email et mot de passe requis'); return; }
+  const { profile, error } = await wcSignIn(e, p);
+  if(error){ gateError(error); return; }
+  enterClub(profile);
+}
+
+function enterClub(p){
+  if(p.is_admin){ enterClubAdmin(p); return; }
+  if(p.pack !== 'vip'){ gateError('Accès réservé aux membres VIP · Abonnement 49.99€/mois'); return; }
+  const name = (p.prenom || p.email.split('@')[0]).replace(/[^\p{L}\p{N}]/gu,' ').trim().toUpperCase() || 'VIP';
+  currentUser = { name, email:p.email, initial:name[0] };
   document.getElementById('gate').classList.add('hidden');
   document.getElementById('app').classList.remove('hidden');
   document.getElementById('dashName').textContent = name;
   document.getElementById('profName').textContent = name;
-  document.getElementById('profAv').textContent = name[0].toUpperCase();
+  document.getElementById('profAv').textContent = name[0];
   initAll();
 }
 
 // ══ ADMIN MODE ══
-const CLUB_ADMIN_EMAIL = 'sdb.consulting.pro@gmail.com';
 const CLUB_ADMIN_NAME  = 'ADMINISTRATEUR';
 
-function checkClubAdmin(){
-  if(localStorage.getItem('wc_club_admin')==='1'){
+function enterClubAdmin(p){
     // Bypass gate entirely
     document.getElementById('gate').classList.add('hidden');
     document.getElementById('app').classList.remove('hidden');
@@ -543,7 +554,7 @@ function checkClubAdmin(){
     // Set admin identity
     currentUser = {
       name: CLUB_ADMIN_NAME,
-      email: CLUB_ADMIN_EMAIL,
+      email: p.email,
       initial: 'S',
       isAdmin: true
     };
@@ -564,20 +575,19 @@ function checkClubAdmin(){
     window._adminMode = true;
 
     initAll();
-  }
 }
 
 // Auto-check on page load
-document.addEventListener('DOMContentLoaded', checkClubAdmin);
+document.addEventListener('DOMContentLoaded', async ()=>{
+  try { const p = await wcProfile(); if(p) enterClub(p); } catch(e) { console.error(e); }
+});
 
 function goAdmin(){
   localStorage.removeItem('wc_admin_mode');
-  localStorage.removeItem('wc_club_admin');
   window.location.href = 'admin.html';
 }
 
 function goPlayer(){
-  localStorage.removeItem('wc_club_admin');
   localStorage.setItem('wc_admin_mode','1');
   window.location.href = 'app.html';
 }
@@ -803,7 +813,7 @@ function renderChat(){
       <div>
         ${!isMe?`<div class="msg-name">${nameDisplay}</div>`:''}
         ${nameTag}
-        <div class="msg-bubble">${m.txt}<div class="msg-time">${m.time}</div></div>
+        <div class="msg-bubble">${esc(m.txt)}<div class="msg-time">${m.time}</div></div>
       </div>
     </div>`;
   }).join('');
@@ -913,7 +923,6 @@ function initAll(){
   renderVids();
   renderChat();
   renderLb('sessions');
-  checkClubAdmin();
   setTimeout(()=>{ document.getElementById('chatDot').style.display='inline-block'; },3000);
 }
 </script>

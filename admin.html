@@ -178,13 +178,8 @@ input[type=range]{width:100%;accent-color:var(--gold2)}
 .ca-sub{font-size:12px;color:rgba(240,224,192,.4)}
 </style>
 
-  <!-- ══ SUPABASE ══ -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script>
-    const SUPABASE_URL = 'https://wpcvyylroslglcexlffp.supabase.co';
-    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndwY3Z5eWxyb3NsZ2xjZXhsZmZwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgwNzAzNzQsImV4cCI6MjA5MzY0NjM3NH0.mNATozEFUtKC486K0JtPr3KWIkjVRs-2crZcEbZOYhI';
-    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-  </script>
+  <script src="vendor/supabase-2.121.0.js"></script>
+  <script src="wc-auth.js"></script>
 </head>
 <body>
 
@@ -194,8 +189,8 @@ input[type=range]{width:100%;accent-color:var(--gold2)}
     <div class="llogo">⚜ WheelCaller</div>
     <div class="lsub">wheelcaller.com/admin.html</div>
     <div class="ladmin">🔐 ACCÈS ADMINISTRATEUR</div>
-    <input type="email" class="fi" id="aPwd" placeholder="sdb.consulting.pro@gmail.com" onkeydown="if(event.key==='Enter')document.getElementById('aPwd2').focus()">
-    <input type="password" class="fi" id="aPwd2" placeholder="Mot de passe admin" onkeydown="if(event.key==='Enter')aLogin()">
+    <input type="email" class="fi" id="aPwd" placeholder="Email admin" onkeydown="if(event.key==='Enter')document.getElementById('aPwd2').focus()">
+    <input type="password" class="fi" id="aPwd2" placeholder="Mot de passe admin">
     <button class="lbtn" onclick="aLogin()">⚜ ACCÉDER AU PANNEAU</button>
     <div class="lerr" id="lerr">Email ou mot de passe incorrect.</div>
   </div>
@@ -205,7 +200,7 @@ input[type=range]{width:100%;accent-color:var(--gold2)}
 <div id="adminApp">
 
   <nav>
-    <div class="nav-logo">⚜ WheelCaller <small>PANNEAU ADMIN · sdb.consulting.pro@gmail.com</small></div>
+    <div class="nav-logo">⚜ WheelCaller <small>PANNEAU ADMIN</small></div>
     <div class="nav-badge">⚙ ADMIN</div>
     <button class="nav-btn" onclick="exportCSV()">📥 CSV</button>
     <button class="nav-btn" style="border-color:rgba(192,64,32,.4);color:#ff8060" onclick="switchToClub()">👑 CLUB</button>
@@ -377,7 +372,7 @@ input[type=range]{width:100%;accent-color:var(--gold2)}
 <div class="toast-adm" id="toastAdm"></div>
 
 <!-- FLOATING PLAYER MODE BUTTON -->
-<div id="playerModeBar" style="position:fixed;bottom:0;left:0;right:0;z-index:200;display:none">
+<div id="playerModeBar" style="position:fixed;bottom:0;left:0;right:0;z-index:90;display:none">
   <div style="background:linear-gradient(135deg,rgba(11,26,17,.98),rgba(15,30,20,.98));border-top:2px solid rgba(212,168,67,.3);padding:10px 16px;display:flex;align-items:center;gap:10px;justify-content:space-between">
     <div style="flex-shrink:0">
       <div style="font-family:'Bebas Neue',sans-serif;font-size:12px;letter-spacing:2px;color:var(--gold2)">⚙ ADMIN CONNECTÉ</div>
@@ -392,8 +387,6 @@ input[type=range]{width:100%;accent-color:var(--gold2)}
 
 <script>
 // ══ CONFIG ══
-const ADMIN_EMAIL_CFG = 'sdb.consulting.pro@gmail.com';
-const ADMIN_PWD_CFG   = 'WheelCaller2025!';
 const BASE_URL        = 'https://wheelcaller.com';
 const PACK_PRICES     = {free:0,starter:4.99,pro:9.99,elite:19.99,vip:49.99};
 const PACK_LABELS     = {free:'🎲 FREE',starter:'⚡ STARTER',pro:'🎯 PRO',elite:'💎 ELITE',vip:'👑 VIP'};
@@ -402,47 +395,47 @@ const PACK_COLORS     = {free:'#d4a843',starter:'#60aaff',pro:'#50ff90',elite:'#
 let users=[], filtered=[], packFilter='all';
 
 // ══ AUTH ══
-function aLogin(){
-  const em=document.getElementById('aPwd').value.trim();
-  const pw=document.getElementById('aPwd2').value;
-  if(em===ADMIN_EMAIL_CFG && pw===ADMIN_PWD_CFG){
-    sessionStorage.setItem('wc_adm','1');
-    document.getElementById('loginScreen').style.display='none';
-    document.getElementById('adminApp').style.display='block';
-    init();
-  } else {
-    const e=document.getElementById('lerr');
-    e.classList.add('show');
-    setTimeout(()=>e.classList.remove('show'),2500);
-  }
+function enterAdmin(){
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('adminApp').style.display='block';
+  init();
+  setTimeout(showPlayerBar,300);
 }
 
-function aLogout(){
-  sessionStorage.removeItem('wc_adm');
+function aError(msg){
+  const e=document.getElementById('lerr');
+  e.textContent=msg;
+  e.classList.add('show');
+  setTimeout(()=>e.classList.remove('show'),5000);
+}
+
+async function aLogin(){
+  const em=document.getElementById('aPwd').value.trim();
+  const { profile, error }=await wcSignIn(em, document.getElementById('aPwd2').value);
+  if(error){ aError(error); return; }
+  if(!profile.is_admin){ aError("Ce compte n'a pas les droits administrateur."); return; }
+  enterAdmin();
+}
+
+async function aLogout(){
+  await sb.auth.signOut();
   location.reload();
 }
 
-function openClub(){
-  // Pass admin token to club via localStorage then open
-  localStorage.setItem('wc_club_admin','1');
-  window.open('club.html','_blank');
-}
+function openClub(){ window.open('club.html','_blank'); }
 
-// Auto-login
-if(sessionStorage.getItem('wc_adm')){
-  document.getElementById('loginScreen').style.display='none';
-  document.getElementById('adminApp').style.display='block';
-  window.addEventListener('DOMContentLoaded',init);
-}
+// Session déjà ouverte. Cacher l'écran ne protège rien : c'est la base qui refuse les non-admins.
+window.addEventListener('DOMContentLoaded',async()=>{
+  try { const p=await wcProfile(); if(p&&p.is_admin) enterAdmin(); } catch(e) { console.error(e); }
+});
 
 document.getElementById('aPwd2').addEventListener('keydown',e=>{if(e.key==='Enter')aLogin();});
 
 // ══ INIT ══
 function init(){
   loadUsers();
-  loadPromos();
+  loadPromos().then(renderPromos);
   loadAffs();
-  renderPromos();
   renderAffs();
   renderClubMembers();
 }
@@ -450,26 +443,20 @@ function init(){
 // ══ USERS ══
 async function loadUsers(){
   try {
-    // Charger les vrais utilisateurs depuis Supabase
-    const { data, error } = await sb.from('users').select('*').order('created_at', { ascending: false });
+    const { data, error } = await sb.rpc('admin_list_users');
     if(error) throw error;
     users = data.map(u=>({
-      prenom: u.prenom||'',
-      nom: u.nom||'',
-      email: u.email,
-      pack: u.pack||'free',
-      isAdmin: u.is_admin||false,
-      createdAt: u.created_at,
-      last_login: u.last_login
+      prenom: u.prenom||'', nom: u.nom||'', email: u.email, pack: u.pack||'free',
+      isAdmin: u.is_admin, legacy: u.legacy, ancienPack: u.ancien_pack,
+      createdAt: u.created_at, last_login: u.last_login
     }));
-    toast('✓ '+users.length+' utilisateurs chargés depuis Supabase');
+    toast('✓ '+users.length+' utilisateurs chargés');
   } catch(e) {
     console.error('Supabase error:', e);
-    toast('⚠ Chargement local (Supabase indisponible)');
-    // Fallback local
-    const stored = localStorage.getItem('wc_user');
-    users = stored ? [JSON.parse(stored)] : [];
+    users = [];
+    toast('⚠ Impossible de charger les utilisateurs');
   }
+  renderClubMembers();
   filterU();
   updateKPIs();
   updateRevenue();
@@ -497,17 +484,17 @@ function renderUsers(){
   document.getElementById('uCount').textContent=filtered.length+' résultat(s)';
   if(!filtered.length){el.innerHTML='<div class="empty"><div class="empty-ico">👤</div><div>Aucun utilisateur</div></div>';return;}
   el.innerHTML=filtered.map((u,i)=>{
-    const ini=(u.prenom[0]||'?')+(u.nom[0]||'?');
+    const ini=esc((u.prenom[0]||'?')+(u.nom[0]||'?'));
     const dt=new Date(u.createdAt).toLocaleDateString('fr-FR');
     const hr=new Date(u.createdAt).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
     const p=u.isAdmin?'admin':u.pack;
     return `<div class="ucard" onclick="showDetail(${i})">
       <div class="uc-top">
         <div class="uav ${p}">${u.isAdmin?'⚙':ini}</div>
-        <div class="uname">${u.prenom} ${u.nom}</div>
+        <div class="uname">${esc(u.prenom)} ${esc(u.nom)}</div>${u.legacy?'<div class="upbadge" style="color:#ff8060">À RECRÉER</div>':''}
         <div class="upbadge ${u.pack}">${PACK_LABELS[u.pack]||u.pack}</div>
       </div>
-      <div class="uemail">✉ ${u.email}${u.phone?` · 📞 ${u.phone}`:''}</div>
+      <div class="uemail">✉ ${esc(u.email)}${u.phone?` · 📞 ${esc(u.phone)}`:''}</div>
       <div class="umeta"><span>📅 ${dt} ${hr}</span><span>💰 ${PACK_PRICES[u.pack]||0}€/mois</span>${u.isAdmin?'<span style="color:var(--gold2)">⚙ Admin</span>':''}</div>
     </div>`;
   }).join('');
@@ -516,7 +503,7 @@ function renderUsers(){
 function showDetail(i){
   const u=filtered[i];
   if(!u)return;
-  const ini=(u.prenom[0]||'?')+(u.nom[0]||'?');
+  const ini=esc((u.prenom[0]||'?')+(u.nom[0]||'?'));
   const p=u.isAdmin?'admin':u.pack;
   const dt=new Date(u.createdAt).toLocaleDateString('fr-FR',{day:'2-digit',month:'long',year:'numeric'});
   const hr=new Date(u.createdAt).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
@@ -524,23 +511,24 @@ function showDetail(i){
     <div class="dmhdr">
       <div class="dmav ${p}">${u.isAdmin?'⚙':ini}</div>
       <div>
-        <div class="dmname">${u.prenom} ${u.nom}</div>
+        <div class="dmname">${esc(u.prenom)} ${esc(u.nom)}</div>
         <div class="upbadge ${u.pack}" style="display:inline-block;margin-top:4px">${PACK_LABELS[u.pack]||u.pack}</div>
         ${u.isAdmin?'<div style="font-size:10px;color:var(--gold2);letter-spacing:2px;margin-top:4px">⚙ ADMINISTRATEUR</div>':''}
       </div>
       <button class="dmx" onclick="closeDetail()">✕</button>
     </div>
-    <div class="dmrow"><div class="dmkey">Prénom</div><div class="dmval">${u.prenom}</div></div>
-    <div class="dmrow"><div class="dmkey">Nom</div><div class="dmval">${u.nom}</div></div>
-    <div class="dmrow"><div class="dmkey">Email</div><div class="dmval" style="color:var(--gold2)">${u.email}</div></div>
-    ${u.phone?`<div class="dmrow"><div class="dmkey">Téléphone</div><div class="dmval">${u.phone}</div></div>`:''}
+    <div class="dmrow"><div class="dmkey">Prénom</div><div class="dmval">${esc(u.prenom)}</div></div>
+    <div class="dmrow"><div class="dmkey">Nom</div><div class="dmval">${esc(u.nom)}</div></div>
+    <div class="dmrow"><div class="dmkey">Email</div><div class="dmval" style="color:var(--gold2)">${esc(u.email)}</div></div>
+    ${u.phone?`<div class="dmrow"><div class="dmkey">Téléphone</div><div class="dmval">${esc(u.phone)}</div></div>`:''}
     <div class="dmrow"><div class="dmkey">Pack actuel</div><div class="dmval">${PACK_LABELS[u.pack]||u.pack} · ${PACK_PRICES[u.pack]||0}€/mois</div></div>
+    ${u.legacy?`<div class="dmrow"><div class="dmkey">Ancien compte</div><div class="dmval">Pack déclaré : ${esc(u.ancienPack)}. Vérifie le paiement dans Stripe avant de le redonner.</div></div>`:''}
     <div class="dmrow"><div class="dmkey">Inscription</div><div class="dmval">${dt} à ${hr}</div></div>
     <div class="dmrow"><div class="dmkey">Revenu total</div><div class="dmval">${(PACK_PRICES[u.pack]||0).toFixed(2)}€/mois</div></div>
     <div class="dmactions">
-      <button class="ibtn copy" style="width:100%;padding:9px;font-size:12px" onclick="navigator.clipboard.writeText('${u.email}');toast('✓ Email copié')">📋 COPIER L'EMAIL</button>
-      <button class="ibtn copy" style="width:100%;padding:9px;font-size:12px;color:var(--green2);border-color:rgba(80,255,144,.2)" onclick="changePack('${u.email}')">⬆ CHANGER DE PACK</button>
-      ${!u.isAdmin?`<button class="ibtn del" style="width:100%;padding:9px;font-size:12px" onclick="delUser('${u.email}')">🗑 SUPPRIMER</button>`:''}
+      <button class="ibtn copy" style="width:100%;padding:9px;font-size:12px" onclick="navigator.clipboard.writeText(filtered[${i}].email);toast('✓ Email copié')">📋 COPIER L'EMAIL</button>
+      <button class="ibtn copy" style="width:100%;padding:9px;font-size:12px;color:var(--green2);border-color:rgba(80,255,144,.2)" onclick="changePack(filtered[${i}].email)">⬆ CHANGER DE PACK</button>
+      ${!u.isAdmin?`<button class="ibtn del" style="width:100%;padding:9px;font-size:12px" onclick="delUser(filtered[${i}].email)">🗑 SUPPRIMER</button>`:''}
     </div>`;
   document.getElementById('detailModal').classList.add('show');
 }
@@ -548,18 +536,21 @@ function showDetail(i){
 function closeDetail(){ document.getElementById('detailModal').classList.remove('show'); }
 document.getElementById('detailModal').addEventListener('click',e=>{if(e.target.id==='detailModal')closeDetail();});
 
-function changePack(email){
+async function changePack(email){
   const np=prompt('Nouveau pack (free/starter/pro/elite/vip):');
-  if(np&&['free','starter','pro','elite','vip'].includes(np)){
-    const u=users.find(x=>x.email===email);
-    if(u){u.pack=np;closeDetail();filterU();updateKPIs();updateRevenue();toast('✓ Pack mis à jour → '+np.toUpperCase());}
-  }
+  if(!np||!['free','starter','pro','elite','vip'].includes(np))return;
+  const { error }=await sb.rpc('admin_set_pack',{p_email:email,p_pack:np});
+  if(error){console.error(error);toast('⚠ Pack non modifié');return;}
+  closeDetail();await loadUsers();
+  toast('✓ Pack mis à jour → '+np.toUpperCase());
 }
 
-function delUser(email){
-  if(!confirm('Supprimer '+email+' ?'))return;
-  users=users.filter(u=>u.email!==email);
-  closeDetail();filterU();updateKPIs();updateRevenue();
+async function delUser(email){
+  if(!confirm('Supprimer définitivement '+email+' ? Son abonnement Stripe éventuel doit être annulé à part, dans Stripe.'))return;
+  const { error }=await sb.rpc('admin_delete_user',{p_email:email});
+  if(error){console.error(error);toast('⚠ Suppression impossible');return;}
+  closeDetail();await loadUsers();
+  toast('✓ Utilisateur supprimé');
 }
 
 // ══ KPIs ══
@@ -592,14 +583,6 @@ function updateRevenue(){
 
 // ══ PROMOS ══
 let promos=[];
-const DEFAULT_PROMOS=[
-  {code:'WELCOME20',discount:20,type:'percent',limit:null,uses:0,note:'Bienvenue',createdAt:new Date().toISOString()},
-  {code:'TRIAL30',discount:100,type:'free_trial',limit:null,uses:0,note:'Essai 30 jours',createdAt:new Date().toISOString()},
-  {code:'PARTNER50',discount:50,type:'partner',limit:null,uses:0,note:'Partenaires',createdAt:new Date().toISOString()},
-  {code:'INFLUENCER',discount:100,type:'influencer',limit:null,uses:0,note:'Influenceurs',createdAt:new Date().toISOString()},
-  {code:'VIP2025',discount:100,type:'influencer',limit:null,uses:0,note:'Pack VIP offert',createdAt:new Date().toISOString()},
-];
-
 async function loadPromos(){
   try {
     const { data, error } = await sb.from('promo_codes').select('*').order('created_at', { ascending: false });
@@ -610,21 +593,18 @@ async function loadPromos(){
       createdAt: p.created_at, id: p.id
     }));
   } catch(e) {
-    promos=JSON.parse(localStorage.getItem('wc_promos')||'null');
-    if(!promos||!promos.length){promos=DEFAULT_PROMOS;savePromos();}
+    console.error(e); promos=[];
+    toast('⚠ Impossible de charger les codes promo');
   }
 }
-
-function savePromos(){localStorage.setItem('wc_promos',JSON.stringify(promos));}
 
 async function createPromo(){
   const code=document.getElementById('pCode').value.trim().toUpperCase();
   if(!code){toast('⚠ Entre un code');return;}
   if(promos.find(p=>p.code===code)){toast('⚠ Ce code existe déjà');return;}
   const newPromo={code,discount:parseInt(document.getElementById('pDisc').value),type:document.getElementById('pType').value,limit_uses:document.getElementById('pLimit').value?parseInt(document.getElementById('pLimit').value):null,uses:0,note:document.getElementById('pNote').value.trim()};
-  try {
-    await sb.from('promo_codes').insert(newPromo);
-  } catch(e) { console.error(e); }
+  const { error }=await sb.from('promo_codes').insert(newPromo);
+  if(error){console.error(error);toast('⚠ Code non enregistré');return;}
   promos.unshift({...newPromo,limit:newPromo.limit_uses,createdAt:new Date().toISOString()});
   document.getElementById('pCode').value='';
   document.getElementById('pNote').value='';
@@ -632,10 +612,12 @@ async function createPromo(){
   toast('✓ Code '+code+' créé !');
 }
 
-function delPromo(code){
+async function delPromo(code){
   if(!confirm('Supprimer le code '+code+' ?'))return;
+  const { error }=await sb.from('promo_codes').delete().eq('code',code);
+  if(error){console.error(error);toast('⚠ Code non supprimé');return;}
   promos=promos.filter(p=>p.code!==code);
-  savePromos();renderPromos();
+  renderPromos();
 }
 
 function renderPromos(){
@@ -644,18 +626,18 @@ function renderPromos(){
   if(!promos.length){el.innerHTML='<div class="empty"><div class="empty-ico">🎟️</div><div>Aucun code promo</div></div>';return;}
   const tColors={percent:'var(--gold2)',free_trial:'var(--green2)',influencer:'var(--prem2)',partner:'var(--blue2)'};
   const tLabels={percent:'% RÉDUCTION',free_trial:'ESSAI GRATUIT',influencer:'INFLUENCEUR',partner:'PARTENAIRE'};
-  el.innerHTML=promos.map(p=>{
+  el.innerHTML=promos.map((p,i)=>{
     const c=tColors[p.type]||'var(--gold2)';
     return `<div class="icard gold-border">
       <div class="itop">
-        <div class="iname" style="color:${c}">${p.code}</div>
+        <div class="iname" style="color:${c}">${esc(p.code)}</div>
         <div class="ibadge" style="color:${c};border-color:${c}40">-${p.discount}%</div>
         <div class="ibadge" style="color:${c};border-color:${c}30;font-size:8px;margin-left:4px">${tLabels[p.type]||p.type}</div>
       </div>
-      <div class="imeta">${p.note?'📝 '+p.note+' · ':''}📅 ${new Date(p.createdAt).toLocaleDateString('fr-FR')} · 🔢 ${p.uses}${p.limit?'/'+p.limit:''} utilisations</div>
+      <div class="imeta">${p.note?'📝 '+esc(p.note)+' · ':''}📅 ${new Date(p.createdAt).toLocaleDateString('fr-FR')} · 🔢 ${p.uses}${p.limit?'/'+p.limit:''} utilisations</div>
       <div class="ibtns">
-        <button class="ibtn copy" onclick="navigator.clipboard.writeText('${p.code}');toast('✓ Code copié !')">📋 COPIER</button>
-        <button class="ibtn del" onclick="delPromo('${p.code}')">🗑</button>
+        <button class="ibtn copy" onclick="navigator.clipboard.writeText(promos[${i}].code);toast('✓ Code copié !')">📋 COPIER</button>
+        <button class="ibtn del" onclick="delPromo(promos[${i}].code)">🗑</button>
       </div>
     </div>`;
   }).join('');
@@ -703,20 +685,20 @@ function renderAffs(){
   if(!el)return;
   if(!affs.length){el.innerHTML='<div class="empty"><div class="empty-ico">🔗</div><div>Aucun lien affilié</div></div>';return;}
   const tLabels={influencer:'👤 Influenceur',partner:'🤝 Partenaire',media:'📰 Média',friend:'⭐ Recommandation'};
-  el.innerHTML=affs.map(a=>{
+  el.innerHTML=affs.map((a,i)=>{
     const mrr=(a.revenue||(a.conversions*9.99))*(a.revshare/100);
     return `<div class="icard blue-border">
       <div class="itop">
-        <div class="iname" style="color:var(--blue2)">${a.name}</div>
+        <div class="iname" style="color:var(--blue2)">${esc(a.name)}</div>
         <div class="ibadge" style="color:var(--green2);border-color:rgba(80,255,144,.3)">RS ${a.revshare}%</div>
         ${a.cpa?`<div class="ibadge" style="color:var(--gold2);border-color:rgba(212,168,67,.3);margin-left:4px">CPA ${a.cpa}€</div>`:''}
       </div>
-      <div class="imeta">${tLabels[a.type]||a.type}${a.note?' · 📝 '+a.note:''}</div>
-      <div class="ilink">${a.link}</div>
+      <div class="imeta">${tLabels[a.type]||a.type}${a.note?' · 📝 '+esc(a.note):''}</div>
+      <div class="ilink">${esc(a.link)}</div>
       <div class="imeta">👆 ${a.clicks} clics · ✓ ${a.conversions} conv. · 💰 ~${mrr.toFixed(2)}€/mois · 📅 ${new Date(a.createdAt).toLocaleDateString('fr-FR')}</div>
       <div class="ibtns">
-        <button class="ibtn copyb" onclick="navigator.clipboard.writeText('${a.link}');toast('✓ Lien copié !')">📋 COPIER LE LIEN</button>
-        <button class="ibtn del" onclick="delAff('${a.slug}')">🗑</button>
+        <button class="ibtn copyb" onclick="navigator.clipboard.writeText(affs[${i}].link);toast('✓ Lien copié !')">📋 COPIER LE LIEN</button>
+        <button class="ibtn del" onclick="delAff(affs[${i}].slug)">🗑</button>
       </div>
     </div>`;
   }).join('');
@@ -729,14 +711,14 @@ function renderClubMembers(){
   if(!el)return;
   if(!vips.length){el.innerHTML='<div class="empty"><div class="empty-ico">👑</div><div>Aucun membre VIP</div></div>';return;}
   el.innerHTML=vips.map((u,i)=>{
-    const ini=(u.prenom[0]||'?')+(u.nom[0]||'?');
+    const ini=esc((u.prenom[0]||'?')+(u.nom[0]||'?'));
     return `<div class="ucard">
       <div class="uc-top">
         <div class="uav vip">${ini}</div>
-        <div class="uname">${u.prenom} ${u.nom}</div>
+        <div class="uname">${esc(u.prenom)} ${esc(u.nom)}</div>
         <div class="upbadge vip">👑 VIP</div>
       </div>
-      <div class="uemail">✉ ${u.email}${u.phone?` · 📞 ${u.phone}`:''}</div>
+      <div class="uemail">✉ ${esc(u.email)}${u.phone?` · 📞 ${esc(u.phone)}`:''}</div>
       <div class="umeta"><span>📅 ${new Date(u.createdAt).toLocaleDateString('fr-FR')}</span></div>
     </div>`;
   }).join('');
@@ -754,7 +736,8 @@ function sw(tab){
 // ══ EXPORT CSV ══
 function exportCSV(){
   const hdr='Prénom,Nom,Email,Téléphone,Pack,Prix/mois,Date inscription\n';
-  const rows=users.map(u=>`${u.prenom},${u.nom},${u.email},${u.phone||''},${u.pack},${PACK_PRICES[u.pack]||0}€,${new Date(u.createdAt).toLocaleDateString('fr-FR')}`).join('\n');
+  const q=v=>'"'+String(v||'').replace(/^(?=[=+\-@\t\r])/,"'").replace(/"/g,'""')+'"';
+  const rows=users.map(u=>`${q(u.prenom)},${q(u.nom)},${q(u.email)},${q(u.phone)},${u.pack},${PACK_PRICES[u.pack]||0}€,${new Date(u.createdAt).toLocaleDateString('fr-FR')}`).join('\n');
   const b=new Blob([hdr+rows],{type:'text/csv;charset=utf-8;'});
   const a=document.createElement('a');
   a.href=URL.createObjectURL(b);
@@ -774,22 +757,10 @@ function toast(msg){
 // ══ PLAYER MODE ══
 function switchToPlayer(){
   localStorage.setItem('wc_admin_mode','1');
-  localStorage.setItem('wc_user', JSON.stringify({
-    prenom:'Simon', nom:'Dubreil', email:'sdb.consulting.pro@gmail.com',
-    pack:'vip', isAdmin:true, createdAt:new Date().toISOString()
-  }));
   window.location.href='app.html';
 }
 
-function switchToClub(){
-  localStorage.setItem('wc_admin_mode','1');
-  localStorage.setItem('wc_club_admin','1');
-  localStorage.setItem('wc_user', JSON.stringify({
-    prenom:'Simon', nom:'Dubreil', email:'sdb.consulting.pro@gmail.com',
-    pack:'vip', isAdmin:true, createdAt:new Date().toISOString()
-  }));
-  window.location.href='club.html';
-}
+function switchToClub(){ window.location.href='club.html'; }
 
 // Show player mode bar after login
 function showPlayerBar(){
@@ -799,9 +770,6 @@ function showPlayerBar(){
   if(btab) btab.style.bottom='64px';
 }
 
-if(sessionStorage.getItem('wc_adm')){
-  window.addEventListener('DOMContentLoaded',()=>{ setTimeout(showPlayerBar,300); });
-}
 </script>
 </body>
 </html>

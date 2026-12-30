@@ -533,23 +533,8 @@ footer{text-align:center;padding:12px;font-size:10px;color:rgba(212,168,67,.13);
 .section-title{display:flex;align-items:center;gap:8px;font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:3px;color:#FFD700;font-weight:700;text-shadow:0 0 12px rgba(255,215,0,.35);padding:10px 14px 8px;margin:6px 0 2px;border-bottom:1px solid rgba(255,215,0,.25);background:rgba(0,0,0,.15);}
 </style>
 
-  <!-- ══ SUPABASE ══ -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script>
-    const SUPABASE_URL = 'https://wpcvyylroslglcexlffp.supabase.co';
-    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndwY3Z5eWxyb3NsZ2xjZXhsZmZwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgwNzAzNzQsImV4cCI6MjA5MzY0NjM3NH0.mNATozEFUtKC486K0JtPr3KWIkjVRs-2crZcEbZOYhI';
-    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-  </script>
-
-  <!-- ══ STRIPE PAYMENT LINKS ══ -->
-  <script>
-    const STRIPE_LINKS = {
-      starter: 'https://buy.stripe.com/9B67sM7Hy41qefe8x30ZW00',
-      pro:     'https://buy.stripe.com/fZu28sbXO2Xm4EE4gN0ZW01',
-      elite:   'https://buy.stripe.com/4gMaEY5zqcxWfji00x0ZW02',
-      vip:     'https://buy.stripe.com/14A28s4vmgOc7QQ3cJ0ZW03'
-    };
-  </script>
+  <script src="vendor/supabase-2.121.0.js"></script>
+  <script src="wc-auth.js"></script>
 </head>
 <body>
 
@@ -560,11 +545,9 @@ footer{text-align:center;padding:12px;font-size:10px;color:rgba(212,168,67,.13);
 <div class="modal">
   <div class="modal-hdr"><div class="modal-title" id="mt-login">CONNEXION</div><button class="modal-x" onclick="closeM('loginModal')">✕</button></div>
   <div class="modal-body">
-    <button class="fsoc" onclick="socialAuth('google')">🌐 &nbsp;Continuer avec Google</button>
-    <button class="fsoc" onclick="socialAuth('apple')">🍎 &nbsp;Continuer avec Apple</button>
-    <div class="fdiv">— ou —</div>
     <div class="fg"><label class="fl">Email</label><input type="email" class="fi" id="li-email" placeholder="votre@email.com"></div>
     <div class="fg"><label class="fl">Mot de passe</label><input type="password" class="fi" id="li-pwd" placeholder="••••••••"></div>
+    <div class="flink"><span onclick="wcForgot(document.getElementById('li-email').value.trim(), showToast)">Mot de passe oublié ?</span></div>
     <div class="flink">Pas de compte ? <span onclick="swM('loginModal','registerModal')">Créer un compte</span></div>
   </div>
   <div class="modal-foot">
@@ -579,8 +562,6 @@ footer{text-align:center;padding:12px;font-size:10px;color:rgba(212,168,67,.13);
 <div class="modal">
   <div class="modal-hdr"><div class="modal-title">CRÉER UN COMPTE</div><button class="modal-x" onclick="closeM('registerModal')">✕</button></div>
   <div class="modal-body">
-    <button class="fsoc" onclick="socialAuth('google')">🌐 &nbsp;Continuer avec Google</button>
-    <div class="fdiv">— ou —</div>
     <div class="fg"><label class="fl">Nom d'utilisateur</label><input type="text" class="fi" id="rg-name" placeholder="JohnDoe"></div>
     <div class="fg"><label class="fl">Email</label><input type="email" class="fi" id="rg-email" placeholder="votre@email.com"></div>
     <div class="fg"><label class="fl">Mot de passe</label><input type="password" class="fi" id="rg-pwd" placeholder="••••••••"></div>
@@ -850,7 +831,7 @@ footer{text-align:center;padding:12px;font-size:10px;color:rgba(212,168,67,.13);
   <div class="pm-row" onclick="openM('affModal')">🎰 Casinos partenaires</div>
   <div class="pm-row" id="pmClubRow" style="display:none" onclick="openClub()">👑 WheelCaller Club</div>
   <div class="pm-row" onclick="window.open('guide.html','_blank')">📖 Guide d'utilisation</div>
-  <div class="pm-row" id="pmAdminRow" style="display:none" onclick="openAdminPanel()">⚙ Admin Panel</div>
+  <div class="pm-row" id="pmAdminRow" style="display:none" onclick="returnToAdmin()">⚙ Admin Panel</div>
   <div class="pm-row" id="pmReturnAdmin" style="display:none;color:var(--green2)" onclick="returnToAdmin()">🔙 Retour Admin</div>
   <div class="pm-row red" onclick="doLogout()">↩ Déconnexion</div>
 </div>
@@ -924,7 +905,7 @@ footer{text-align:center;padding:12px;font-size:10px;color:rgba(212,168,67,.13);
   <div id="camPh">
     <div class="cam-ph-txt">
       <div style="font-size:28px;margin-bottom:6px;opacity:.2">📷</div>
-      <div id="camPhTxt">Entre ta clé API Anthropic ci-dessous pour activer la caméra</div>
+      <div id="camPhTxt">Appuie sur Activer pour lancer la lecture par caméra</div>
       <div style="font-size:10px;margin-top:3px;opacity:.5">Pointe vers le panneau des résultats du casino</div>
     </div>
   </div>
@@ -935,7 +916,6 @@ footer{text-align:center;padding:12px;font-size:10px;color:rgba(212,168,67,.13);
     <div style="margin-left:auto;font-size:10px;color:rgba(212,168,67,.28)"><span id="totCount">0</span> tirages</div>
   </div>
   <div class="apirow" id="apirow">
-    <input type="password" class="apii" id="apiInp" placeholder="sk-ant-api03-...">
     <button class="apis" onclick="handleCamActivate()">Activer</button>
   </div>
 </div>
@@ -1213,7 +1193,7 @@ const CASINOS=[
 // ══ STATE ══
 let lang='fr', risk=80, table='gold_saloon';
 let history=[], freq={}, phaseLog=[];
-let apiKey='', camLive=false, camInterval=null, camCd=8;
+let camLive=false, camInterval=null, camCd=8;
 let loggedIn=false, isPrem=false, user=null;
 let currentPlan='free'; // free | starter | pro | elite | vip
 let sessionsUsed=0, drawsThisSess=0;
@@ -1242,7 +1222,7 @@ const TR = {
     cam_label:'Caméra · Lecture auto',
     cam_waiting:'⬤ EN ATTENTE',
     cam_live:'⬤ LIVE',
-    cam_ph_txt:'Entre ta clé API Anthropic ci-dessous pour activer la caméra',
+    cam_ph_txt:'Appuie sur Activer pour lancer la lecture par caméra',
     cam_ph_sub:'Pointe vers le panneau des résultats du casino',
     last_read:'Dernier lu :', confidence:'Confiance', next_read:'Prochaine lecture',
     draws:'tirages', api_activate:'Activer',
@@ -1384,7 +1364,7 @@ const TR = {
     cam_label:'Camera · Auto Read',
     cam_waiting:'⬤ WAITING',
     cam_live:'⬤ LIVE',
-    cam_ph_txt:'Enter your Anthropic API key below to activate the camera',
+    cam_ph_txt:'Press Activate to start camera reading',
     cam_ph_sub:'Point at the casino results panel',
     last_read:'Last read:', confidence:'Confidence', next_read:'Next read',
     draws:'draws', api_activate:'Activate',
@@ -1543,7 +1523,7 @@ function setLang(l){
   si('cst',camLive?t.cam_live:t.cam_waiting);
   try{const cp=document.getElementById('camPh');if(cp&&cp.style.display!=='none'){const d=cp.querySelector('div');if(d)d.innerHTML=`<div style="font-size:28px;margin-bottom:6px;opacity:.2">📷</div><div>${t.cam_ph_txt}</div><div style="font-size:10px;margin-top:3px;opacity:.5">${t.cam_ph_sub}</div>`;}}catch(e){}
   try{const cr=document.querySelector('.cr');if(cr)cr.innerHTML=`${t.last_read} <span id="camNum" style="color:var(--red2)">${document.getElementById('camNum')?.textContent||'–'}</span>`;}catch(e){}
-  try{const ai=document.getElementById('apiInp');if(ai)ai.placeholder='sk-ant-api03-...';}catch(e){}
+
   ss('.apis',t.api_activate);
 
   // Manual input
@@ -1746,105 +1726,56 @@ function closeM(id){document.getElementById(id).classList.remove('show')}
 function swM(a,b){closeM(a);openM(b)}
 
 // ══ AUTH ══
-// ══ AUTO-LOGIN FROM LANDING PAGE ══
-(function checkIncomingUser(){
-  try{
-    const stored = localStorage.getItem('wc_user');
-    if(stored){
-      const u = JSON.parse(stored);
-      if(u && u.email){
-        user = {
-          name: u.prenom ? u.prenom+' '+u.nom : u.email.split('@')[0],
-          email: u.email, prenom: u.prenom||'', nom: u.nom||''
-        };
-        loggedIn = true;
-        document.addEventListener('DOMContentLoaded', async ()=>{
-          if(ADMIN_EMAILS.includes(u.email)){
-            applyAdminAccess(); renderUser(); startNewSession();
-            showToast('⚜ Accès Administrateur activé');
-          } else {
-            // Sync pack depuis Supabase
-            try {
-              const { data } = await sb.from('users').select('pack').eq('email', u.email).single();
-              if(data && data.pack) {
-                u.pack = data.pack;
-                localStorage.setItem('wc_user', JSON.stringify(u));
-              }
-            } catch(e) { console.log('Supabase sync:', e); }
-            const pack = u.pack||'free';
-            currentPlan=pack; isPrem=(pack!=='free');
-            renderUser(); applyPlanAccess(pack); startNewSession();
-    if(pack !== 'free') setTimeout(loadCameraKeyFromSupabase, 500);
-            if(pack !== 'free') setTimeout(loadCameraKeyFromSupabase, 500);
-          }
-        });
-      }
-    }
-  }catch(e){}
-})();
-
-function doLogin(){
-  const e = document.getElementById('li-email').value.trim();
-  if(!e){ showToast('Email requis'); return; }
-
-  // ── ADMIN LOGIN ──
-  if(ADMIN_EMAILS.includes(e)){
-    user = { name:'Simon Dubreil', email:ADMIN_EMAIL, prenom:'Simon', nom:'Dubreil' };
-    localStorage.setItem('wc_user', JSON.stringify({
-      prenom:'Simon', nom:'Dubreil', email:ADMIN_EMAIL, pack:'vip', isAdmin:true, createdAt:new Date().toISOString()
-    }));
-    closeM('loginModal');
-    applyAdminAccess();
-    renderUser();
-    startNewSession();
-    showToast('⚜ Bienvenue Simon · Accès Administrateur activé');
-    setTimeout(()=>{ window.open('admin.html','_blank'); }, 1200);
+// Le pack et le rôle admin viennent toujours de la base, jamais du navigateur.
+function enterApp(p){
+  user = { id:p.id, name:(p.prenom+' '+p.nom).trim() || p.email.split('@')[0], email:p.email, prenom:p.prenom, nom:p.nom, isAdmin:p.is_admin };
+  loggedIn = true;
+  if(p.is_admin){
+    applyAdminAccess(); renderUser(); startNewSession();
+    showToast('⚜ Accès Administrateur activé');
     return;
   }
+  currentPlan = p.pack; isPrem = (p.pack !== 'free');
+  renderUser(); applyPlanAccess(p.pack); startNewSession();
+}
 
-  // ── USER LOGIN ──
-  const p = document.getElementById('li-pwd') ? document.getElementById('li-pwd').value : '';
-  const stored = JSON.parse(localStorage.getItem('wc_user')||'null');
-  if(stored && stored.email === e){
-    // Check password if stored
-    if(stored.pwd && stored.pwd !== p){
-      showToast('Mot de passe incorrect');
+document.addEventListener('DOMContentLoaded', async ()=>{
+  try {
+    const p = await wcProfile();
+    if(p) enterApp(p);
+    // Pack payant choisi à l'inscription : l'email est validé, on passe au paiement.
+    const pack = new URLSearchParams(location.search).get('pack');
+    if(p && p.pack === 'free' && !p.is_admin && STRIPE_LINKS[pack]){
+      window.history.replaceState({}, '', 'app.html');
+      showToast('Email validé. Redirection vers le paiement...');
+      setTimeout(()=>{ location.href = wcStripeUrl(pack, p); }, 1200);
       return;
     }
-    // Password ok or no password stored yet — let through
-    if(!stored.pwd && p){ stored.pwd=p; localStorage.setItem('wc_user',JSON.stringify(stored)); }
-    user = { name:(stored.prenom||'')+(stored.nom?' '+stored.nom:'') || e.split('@')[0], email:e, prenom:stored.prenom||'', nom:stored.nom||'' };
-    const pack = stored.pack||'free';
-    currentPlan=pack; isPrem=(pack!=='free'); loggedIn=true;
-    closeM('loginModal');
-    renderUser(); applyPlanAccess(pack); startNewSession();
-  } else {
-    showToast('Email introuvable — crée un compte d\'abord');
-  }
+    checkPaymentSuccess(p);
+  } catch(e) { console.error(e); showToast('Connexion au serveur impossible. Recharge la page.'); }
+});
+
+async function doLogin(){
+  const e = document.getElementById('li-email').value.trim();
+  const p = document.getElementById('li-pwd').value;
+  if(!e || !p){ showToast('Email et mot de passe requis'); return; }
+  const { profile, error } = await wcSignIn(e, p);
+  if(error){ showToast(error); return; }
+  closeM('loginModal');
+  enterApp(profile);
 }
-function doRegister(){
-  const n=document.getElementById('rg-name').value;
-  const e=document.getElementById('rg-email').value;
-  const pw=document.getElementById('rg-pwd')?document.getElementById('rg-pwd').value:'';
-  if(!n||!e){showToast('Prénom et email requis'); return;}
-  if(pw && pw.length<6){showToast('Mot de passe trop court (6 car. min)'); return;}
-  const parts=n.trim().split(' ');
-  const prenom=parts[0]||n, nom=parts.slice(1).join(' ')||'';
-  user={name:n, email:e, prenom, nom};
-  loggedIn=true; isPrem=false; currentPlan='free';
-  // Persist user
-  localStorage.setItem('wc_user', JSON.stringify({prenom, nom, email:e, pack:'free', createdAt:new Date().toISOString()}));
+
+async function doRegister(){
+  const n=document.getElementById('rg-name').value.trim();
+  const e=document.getElementById('rg-email').value.trim();
+  const pw=document.getElementById('rg-pwd').value;
+  if(!n||!e||!pw){showToast('Nom, email et mot de passe requis'); return;}
+  const parts=n.split(' ');
+  const { confirmed, error } = await wcSignUp({ email:e, password:pw, prenom:parts[0], nom:parts.slice(1).join(' ') });
+  if(error){ showToast(error); return; }
   closeM('registerModal');
-  renderUser(); startNewSession();
-  // Show casino onboarding
-  setTimeout(()=>openM('onboardingModal'),400);
-}
-function socialAuth(p){
-  user={name:p==='google'?'Utilisateur Google':'Utilisateur Apple',email:`user@${p}.com`};
-  loggedIn=true; isPrem=false;
-  closeM('loginModal'); closeM('registerModal');
-  renderUser(); startNewSession();
-  // EMPLACEMENT #1 — show casino onboarding after social signup
+  if(!confirmed) return;
+  enterApp(await wcProfile());
   setTimeout(()=>openM('onboardingModal'),400);
 }
 
@@ -1869,27 +1800,25 @@ function skipOnboarding(){
 
 
 // ══ STRIPE PAYMENT SUCCESS ══
-(function checkPaymentSuccess(){
-  const params = new URLSearchParams(window.location.search);
-  if(params.get('payment') === 'success'){
-    const pack = params.get('pack');
-    const email = params.get('email');
-    if(pack && email){
-      // Update pack in Supabase
-      try {
-        sb.from('users').update({ pack: pack }).eq('email', decodeURIComponent(email))
-          .then(()=> console.log('Pack updated to', pack));
-      } catch(e){ console.error(e); }
-      // Update localStorage
-      const stored = JSON.parse(localStorage.getItem('wc_user')||'{}');
-      stored.pack = pack;
-      localStorage.setItem('wc_user', JSON.stringify(stored));
-      localStorage.setItem('wc_pack', pack);
+// L'adresse ne donne aucun droit : c'est le webhook Stripe qui met à jour le pack en base.
+async function checkPaymentSuccess(p){
+  if(new URLSearchParams(location.search).get('payment_success') !== 'true') return;
+  window.history.replaceState({}, '', 'app.html');
+  if(!p){ showToast('✓ Paiement reçu. Confirme ton email puis connecte-toi.'); return; }
+  showToast('Paiement reçu, activation du pack...');
+  const before = p.pack;
+  for(let i=0; i<10; i++){
+    const q = await wcProfile();
+    if(q && q.pack !== before){
+      currentPlan = q.pack; isPrem = (q.pack !== 'free');
+      unlockPrem(); renderUser();
+      showToast('✦ Pack '+q.pack.toUpperCase()+' activé !');
+      return;
     }
-    // Clean URL
-    window.history.replaceState({}, '', 'app.html');
+    await new Promise(r=>setTimeout(r,2000));
   }
-})();
+  showToast('Activation en cours. Recharge la page dans une minute.');
+}
 
 // ══ ADMIN MODE ══
 function returnToAdmin(){
@@ -1921,11 +1850,8 @@ function showToast(msg){
   setTimeout(()=>{t.style.display='none';},3000);
 }
 function doLogout(){
-  // Update Supabase last_login on logout
-  try { if(user && user.email) sb.from('users').update({last_login: new Date().toISOString()}).eq('email', user.email); } catch(e){}
+  sb.auth.signOut();
   loggedIn=false; isPrem=false; user=null; currentPlan='free';
-  localStorage.removeItem('wc_user');
-  localStorage.removeItem('wc_pack');
   history=[]; freq={}; phaseLog=[]; sessionsUsed=0; drawsThisSess=0;
   try{stopAds();}catch(e){}
   try{stopCPM();}catch(e){}
@@ -1961,10 +1887,7 @@ function renderUser(){
 }
 
 // ══ ADMIN CONFIG ══
-const ADMIN_EMAIL = 'sdb.consulting.pro@gmail.com';
-const ADMIN_EMAILS = [ADMIN_EMAIL];
-
-function isAdmin(){ return user && ADMIN_EMAILS.includes(user.email); }
+function isAdmin(){ return !!(user && user.isAdmin); }
 
 function applyAdminAccess(){
   // ── ADMIN = 100% accès total ──
@@ -1997,8 +1920,6 @@ function applyAdminAccess(){
   if(badge) badge.style.display='block';
   // Check if coming from admin panel
   setTimeout(checkAdminMode, 200);
-  // Load camera key
-  setTimeout(loadCameraKeyFromSupabase, 500);
 }
 
 function togglePmenu(){
@@ -2839,47 +2760,8 @@ function handleCamActivate(){
       : '📷 AI Camera is available from STARTER plan');
     return;
   }
-  // Paid user → activate normally
-  saveKey();
-}
-
-function saveKey(){
-  const k=document.getElementById('apiInp').value.trim();
-  if(!k){showToast(lang==='fr'?'Entre ta clé API':'Enter your API key');return;}
-  if(!k.startsWith('sk-ant')){
-    showToast(lang==='fr'?'Format invalide — doit commencer par sk-ant-api...':'Invalid format — must start with sk-ant-api...');
-    return;
-  }
-  apiKey=k;
-  localStorage.setItem('wc_apikey', k);
   document.getElementById('apirow').classList.remove('show');
   startCam();
-}
-
-// Restore saved key
-(function restoreKey(){
-  const saved=localStorage.getItem('wc_apikey');
-  if(saved){ apiKey=saved; const inp=document.getElementById('apiInp'); if(inp) inp.value=saved; }
-})();
-
-// ══ LOAD CAMERA KEY FROM SUPABASE (STARTER+) ══
-async function loadCameraKeyFromSupabase(){
-  // Seulement pour les packs payants
-  if(!currentPlan || currentPlan === 'free') return;
-  try {
-    const { data, error } = await sb.from('config').select('value').eq('key', 'camera_api_key').single();
-    if(data && data.value && data.value.startsWith('sk-ant')){
-      apiKey = data.value;
-      localStorage.setItem('wc_apikey', data.value);
-      // Cacher le champ de saisie manuelle
-      const apirow = document.getElementById('apirow');
-      if(apirow) apirow.style.display = 'none';
-      // Afficher message de confirmation
-      const camConf = document.getElementById('camConf');
-      if(camConf) camConf.textContent = '✓ Caméra IA prête';
-      console.log('✓ Clé caméra chargée depuis Supabase');
-    }
-  } catch(e){ console.log('Camera key load:', e); }
 }
 
 async function startCam(){
@@ -2911,60 +2793,34 @@ function tickCam(){
   if(camCd<=0){camCd=8;captureFrame();}
 }
 
+// Tirages de `nums` (récent → ancien) qui ne sont pas encore en tête de `known`.
+function newDraws(nums, known){
+  for(let k=0; k<nums.length; k++){
+    const rest = nums.slice(k, k+known.length);
+    if(rest.length && rest.every((n,i)=>n===known[i])) return nums.slice(0,k);
+  }
+  return nums.slice();
+}
+
 async function captureFrame(){
-  if(!camLive||!apiKey)return;
+  if(!camLive)return;
   const v=document.getElementById('camVideo');
   const c=document.createElement('canvas'); c.width=v.videoWidth||320; c.height=v.videoHeight||180;
   c.getContext('2d').drawImage(v,0,0);
   const b64=c.toDataURL('image/jpeg',.7).split(',')[1];
   try{
-    const res=await fetch('https://api.anthropic.com/v1/messages',{
-      method:'POST',
-      headers:{
-        'Content-Type':'application/json',
-        'x-api-key':apiKey,
-        'anthropic-version':'2023-06-01',
-        'anthropic-dangerous-direct-browser-access':'true'
-      },
-      body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:100,
-        messages:[{role:'user',content:[
-          {type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}},
-          {type:'text',text:`You are analyzing an Evolution Gaming live roulette screen.
-Look at the recent results panel (usually a horizontal row of colored circles/numbers at the top or side of the screen).
-List ALL visible winning numbers from the MOST RECENT to the OLDEST, separated by commas.
-Include up to 15 numbers maximum.
-Reply with ONLY the numbers separated by commas, nothing else.
-Example: 17,3,25,0,12,8,36,14,2,19
-If you can only see 1 number, reply with just that number.`}
-        ]}]})
-    });
-    if(!res.ok){
-      if(res.status===401){ document.getElementById('camConf').textContent='✕ Clé API invalide'; return; }
-      if(res.status===429){ document.getElementById('camConf').textContent='⏳ Quota dépassé'; return; }
-      document.getElementById('camConf').textContent='Erreur '+res.status; return;
+    const { data, error } = await sb.functions.invoke('read-wheel', { body:{ image:b64 } });
+    if(error){
+      const st = error.context && error.context.status;
+      document.getElementById('camConf').textContent =
+        st===429 ? '⏳ Limite de lectures atteinte' : st===403 ? '🔒 Pack STARTER requis' : st===401 ? 'Reconnecte-toi' : 'Erreur de lecture';
+      return;
     }
-    const data=await res.json();
-    const raw=(data.content?.[0]?.text||'').trim();
-
-    // Parse multiple numbers
-    const nums = raw.split(',')
-      .map(s => parseInt(s.trim()))
-      .filter(n => !isNaN(n) && n >= 0 && n <= 36);
+    const nums = data.numbers;
 
     if(nums.length > 0){
-      // Add only NEW numbers (avoid duplicates with recent history)
-      const recentHistory = history ? history.slice(0, 3) : [];
-      let added = 0;
-
-      // Add numbers in reverse (oldest first) so most recent ends up on top
-      const toAdd = nums.slice(0, 15).reverse();
-      toAdd.forEach(n => {
-        // Only add if not already in very recent history to avoid duplicates
-        if(added === 0 || !recentHistory.includes(n)){
-          addToHistory(n);
-          added++;
-        }
-      });
+      // La caméra relit toute la liste : n'ajouter que les tirages apparus depuis la dernière lecture.
+      newDraws(nums, history).reverse().forEach(addToHistory);
 
       document.getElementById('camNum').textContent = nums[0]; // Most recent
       document.getElementById('camNum').style.color = nc(nums[0])==='red'?'var(--red2)':nc(nums[0])==='black'?'#aaa':'var(--gold2)';
@@ -3243,26 +3099,17 @@ function applyPromoCode(){
 
 function doPlanUpgrade(plan){
   if(plan === 'free'){ closeM('upgradeModal'); return; }
+  if(!user){ closeM('upgradeModal'); openM('registerModal'); return; }
 
   // Stripe Payment Link
   if(STRIPE_LINKS && STRIPE_LINKS[plan]){
     closeM('upgradeModal');
-    const email = user ? user.email : '';
-    // Add email prefill to Stripe link
-    const url = STRIPE_LINKS[plan] + (email ? '?prefilled_email='+encodeURIComponent(email) : '');
+    const url = wcStripeUrl(plan, user);
     showToast('Redirection vers le paiement sécurisé...');
     setTimeout(()=>{ window.location.href = url; }, 600);
     return;
   }
 
-  // Fallback démo
-  closeM('upgradeModal');
-  currentPlan = plan;
-  isPrem = (plan !== 'free');
-  renderUser();
-  applyPlanAccess(plan);
-  showToast(lang==='fr'?`✦ Plan ${plan.toUpperCase()} activé !`:`✦ ${plan.toUpperCase()} plan activated!`);
-  analyze();
 }
 
 // ── APPLY PLAN ACCESS — per-pack unlock logic ──
@@ -3517,8 +3364,8 @@ analyze();
 <!-- ADMIN MODE FLOATING BAR -->
 <div id="adminModeBar" style="display:none;position:fixed;top:0;left:0;right:0;z-index:999;background:linear-gradient(135deg,rgba(6,16,8,.98),rgba(10,26,14,.98));border-bottom:2px solid rgba(255,215,0,.4);padding:8px 14px;display:none;align-items:center;justify-content:space-between;gap:10px">
   <div>
-    <div style="font-family:'Bebas Neue',sans-serif;font-size:12px;letter-spacing:2px;color:var(--gold2)">⚙ MODE ADMIN · Simon Dubreil</div>
-    <div style="font-size:9px;color:rgba(212,168,67,.3);letter-spacing:1px">Accès VIP complet · sdb.consulting.pro@gmail.com</div>
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:12px;letter-spacing:2px;color:var(--gold2)">⚙ MODE ADMIN</div>
+    <div style="font-size:9px;color:rgba(212,168,67,.3);letter-spacing:1px">Accès VIP complet</div>
   </div>
   <button onclick="returnToAdmin()" style="padding:7px 14px;background:linear-gradient(135deg,var(--gold3),var(--gold2),var(--gold3));color:var(--felt);font-family:'Bebas Neue',sans-serif;font-size:12px;letter-spacing:2px;border:none;border-radius:2px;cursor:pointer;white-space:nowrap;flex-shrink:0">🔙 ADMIN</button>
 </div>
