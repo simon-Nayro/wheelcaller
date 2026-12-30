@@ -111,7 +111,7 @@ function etat(n){
  const m=s.real?'on':s.sh,manq=5-n,pl=manq>1?'s':'',lit=m==='on';
  $('sht').className=lit?s.perdu?'':'on':'man';$('sht').textContent=s.real||m==='off'||m==='stop'?'':lit?s.perdu?tr('Partage en cours'):tr('Lecture en cours'):tr('Saisie à la main');
  $('shb').textContent=m==='man'?tr('Ajouter un tirage'):tr('Arrêter');$('shb').hidden=!!s.real||m==='off'||m==='stop';$('shc').hidden=m!=='man';
- $('add').style.visibility=!s.real&&lit&&n?'':'hidden';$('cro').hidden=!(window.WC_TEST&&window.WCReleve?.croupier&&!s.real&&lit&&n);
+ $('add').style.visibility=!s.real&&lit&&n?'':'hidden';$('cro').hidden=!(window.WC_TEST&&window.WCReleve?.actif()&&!s.real&&lit&&n);
  if(n<5)$('tz').textContent=$('tc').textContent=tr('Pas encore');
  // [couleur, signal, raison, titre, explication, bouton 1, bouton « Saisir à la main »]
  const e=m==='off'?['idle',tr('Prêt'),tr('Il ne manque que les tirages de ta table.'),tr('Partage ton écran'),tr('Le robot lira chaque tirage de ta table tout seul.'),tr('Partager mon écran'),1]

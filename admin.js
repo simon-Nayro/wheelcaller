@@ -45,9 +45,9 @@ function fichep(a){pq=a;const sv=paliers(a)&&a.paliers.find(p=>p.des>Math.max(a.
 async function lisPartenaires(){M=await Promise.all([...Array(12)].map((_,i)=>lit(sb.rpc('admin_partenaires',{p_mois:cle(i)}))));A=M[0];parts()}
 const lisCodes=async()=>{C=await lit(sb.from('promo_codes').select('*').order('id',{ascending:false}));codes()};
 
-function va(n,f){tab=n;for(let i=0;i<4;i++){$('p'+i).hidden=i!==n;$('t'+i).setAttribute('aria-selected',i===n);$('t'+i).tabIndex=i===n?0:-1}if(f)$('t'+n).focus()}
-for(let i=0;i<4;i++)$('t'+i).onclick=()=>va(i);
-document.querySelector('nav').onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:3}[e.key];if(d)va((tab+d)%4,true)};
+function va(n,f){tab=n;for(let i=0;i<5;i++){$('p'+i).hidden=i!==n;$('t'+i).setAttribute('aria-selected',i===n);$('t'+i).tabIndex=i===n?0:-1}if(f)$('t'+n).focus();if(n===4)lisTirages()}
+for(let i=0;i<5;i++)$('t'+i).onclick=()=>va(i);
+document.querySelector('nav').onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:4}[e.key];if(d)va((tab+d)%5,true)};
 $('fil').onclick=e=>{const b=e.target.closest('button');if(!b)return;fl=b.dataset.k;joueurs();$('fil').querySelector(`[data-k="${fl}"]`).focus()};
 $('q').oninput=joueurs;$('tj').onclick=e=>{const r=e.target.closest('tr');if(r)fiche(U[r.dataset.i])};
 // Une cellule qui commence par = + - @ serait lue comme une formule par Excel.
@@ -74,6 +74,36 @@ $('qm').onclick=e=>{const i=+e.target.dataset.m;if(!i)return;const x=moisDe(pq.i
  agit('qr',async()=>{await lit(sb.from('partenaires_versements').upsert({partenaire_id:pq.id,mois:cle(i),montant:x.a_payer}));await lisPartenaires();fichep(A.find(a=>a.id===pq.id));$('qr').textContent='Versement noté.';$('qx').focus()})};
 $('tp').onclick=e=>{const q=e.target.dataset.p;if(q!==undefined){$('qr').textContent='';fichep(A[q]);$('dq').showModal();return}const i=e.target.dataset.l;if(i===undefined)return;
  (navigator.clipboard?navigator.clipboard.writeText('https://'+lien(A[i].slug)):Promise.reject()).then(()=>$('m3').textContent='Lien copié.',()=>$('m3').textContent='La copie est bloquée ici. Sélectionne le lien pour le copier.')};
+
+// Tirages lus chez les joueurs qui ont donné leur accord. Sur une adresse de test, ce sont les tirages de test.
+let G=[],gi=0,gg='h';
+const nb=n=>n.toLocaleString('fr-FR'),pct=(x,n)=>n?(100*x/n).toLocaleString('fr-FR',{maximumFractionDigits:1})+' %':'',peu=x=>x.toLocaleString('fr-FR',{maximumFractionDigits:x<1?2:x<10?1:0}),ROUGES=[1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36],coul=n=>n?ROUGES.includes(n)?'R':'N':'V';
+const heure=d=>new Date(d).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}).replace(':',' h '),fois=n=>`${nb(n)} fois`;
+async function lisTirages(){
+ if(!G.length){$('gt').hidden=true;$('gv').hidden=false;$('gv').textContent='Un instant…'}
+ try{G=((await lit(sb.rpc('admin_tirages',{p_essai:!!window.WC_TEST})))||[]).filter(t=>t.tirages).map(t=>[t,WCAnalyse.table(t)])}
+ catch(e){console.error(e);G=[];$('gt').hidden=true;$('gv').hidden=false;$('gv').textContent=e?.code==='PGRST202'?"L'enregistrement des tirages n'est pas encore installé.":PANNE;return}
+ if(gi>=G.length)gi=0;$('gt').hidden=!G.length;$('gv').hidden=!!G.length&&!window.WC_ESSAI;
+ $('gv').innerHTML=G.length?window.WC_ESSAI?.tiragesInventes?'Exemple : ces tirages sont inventés, pour voir la page remplie.':'Démonstration : seulement les tirages lus dans ce navigateur.':"Aucun tirage pour le moment. Ils arrivent quand un joueur partage son écran et accepte la collecte."+(window.WC_ESSAI?.inventeTirages?' <button class="lk" id="gx">Voir un exemple rempli</button>':'');
+ if($('gx'))$('gx').onclick=()=>{WC_ESSAI.inventeTirages();lisTirages()};
+ if(G.length)tirages()}
+function tirages(){const[t,a]=G[gi],s=a.series;
+ $('gf').innerHTML=G.map(([x,y],i)=>`<button data-i="${i}" aria-pressed="${i===gi}" class="${y.verdict==='ecart'?'al':''}"><b>${nb(x.tirages)}</b>${esc(y.nom)}</button>`).join('');
+ $('ge').className='ver '+a.verdict;$('ge').innerHTML=`<h2>${esc(a.titre)}</h2><p>${esc(a.texte)}</p>`+(a.ecarts.length?`<ul>${a.ecarts.slice(0,6).map(x=>`<li>${x.ou?`<b>${esc(x.ou[0].toUpperCase()+x.ou.slice(1))}.</b> `:''}${esc(x.dit)}${x.repete?.jours>1?`<br><small>Dans le même sens ${x.repete.meme_sens} jours sur ${x.repete.jours}.</small>`:''}</li>`).join('')}</ul>${a.ecarts.length>6?`<p>Et ${a.ecarts.length-6} autres écarts.</p>`:''}`:'')+`<p><small>Tirages lus du ${jr(t.depuis)} au ${jr(t.jusqua)}${t.rates?`, ${nb(t.rates)} ratés`:''}. Un constat sur le passé, jamais une prévision.</small></p>`;
+ $('gs').innerHTML=[['Au moins 10 fois la même couleur',s.dix,s.dix_attendu],['Au moins 15 fois la même couleur',s.quinze,s.quinze_attendu],['Au moins 3 zéros de suite',s.zeros3,s.zeros3_attendu]].map(x=>`<tr><td>${x[0]}</td><td class="r s">${fois(x[1])}</td><td class="r">${peu(x[2])}</td></tr>`).join('');
+ const l=s.plus_longue;$('gl').textContent=l?`La plus longue : ${l.fois} fois ${l.couleur==='R'?'rouge':'noir'}, le ${jr(l.le)} à ${heure(l.le)}.`:'';
+ groupes();numeros('gu',t.numeros);
+ const m=t.multis;$('gm').hidden=!m;if(m){const mx=Math.max(...m.numeros),k=m.numeros.reduce((x,y)=>x+y,0),q=m.numeros.flatMap((n,i)=>n===mx?[i]:[]);
+  $('gb').innerHTML=[['Le plus souvent multiplié',q.length>3?`${q.length} numéros`:q.join(', '),`${fois(mx)} sur ${nb(m.tours)} tours lus`],['Le plus gros',m.gros?m.gros.v+'x':'Pas lu',m.gros?`sur le ${m.gros.n}, le ${jr(m.gros.le)} à ${heure(m.gros.le)}`:''],['Un numéro multiplié est sorti',fois(m.gagnants),`${peu(k/37)} attendues par hasard`]].map(x=>`<div><span>${x[0]}</span><strong>${x[1]}</strong><span>${x[2]}</span></div>`).join('');numeros('gk',m.numeros)}}
+const numeros=(i,L)=>$(i).innerHTML=L.map((n,k)=>`<li><b class="${coul(k)}">${k}</b>${nb(n)}</li>`).join('');
+function groupes(){const t=G[gi][0],J=['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'],o=new Map(),C=['n','rouge','noir','zero','rn','r'];
+ if(gg==='c')(t.services||[]).slice(0,30).forEach(x=>o.set(`${jr(x.debut)}, ${heure(x.debut)} à ${heure(x.fin)}`+' '.repeat(o.size),x));
+ else for(const c of[...t.creneaux].sort((a,b)=>gg==='h'?a.heure-b.heure:a.jour-b.jour)){const h=Math.floor(c.heure/4)*4,k=gg==='h'?`${h} h à ${h===20?'minuit':h+4+' h'}`:J[c.jour-1][0].toUpperCase()+J[c.jour-1].slice(1),x=o.get(k)||{};for(const i of C)x[i]=(x[i]||0)+c[i];o.set(k,x)}
+ $('gc').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===gg));$('gh').textContent={h:'Heure de Paris',j:'Jour',c:'Passage'}[gg];
+ $('gq').innerHTML=[...o].map(([k,x])=>`<tr><td>${k}</td><td class="r">${nb(x.n)}</td><td class="r">${pct(x.rouge,x.n)}</td><td class="r">${pct(x.noir,x.n)}</td><td class="r">${pct(x.zero,x.n)}</td><td class="r">${pct(x.r,x.rn)}</td></tr>`).join('')||'<tr><td colspan="6">Aucun passage d\'au moins 20 tirages.</td></tr>';
+ $('gn').textContent='Par hasard : rouge 48,6 %, noir 48,6 %, zéro 2,7 %, même couleur 48,6 %. Avec peu de tirages, un grand écart est normal.'+(gg==='c'?' Un passage change quand on clique sur « Nouveau croupier » dans le jeu.':'')}
+$('gf').onclick=e=>{const b=e.target.closest('button');if(!b)return;gi=+b.dataset.i;tirages();$('gf').querySelector(`[data-i="${gi}"]`).focus()};
+$('gc').onclick=e=>{const g=e.target.dataset.g;if(g){gg=g;groupes()}};
 
 (async()=>{try{const c=await wcCompte();if(!c)return location.replace('index.html?connexion=1');
  if(!c.is_admin){$('att').textContent='Cette page est réservée à l\'admin.';return}
