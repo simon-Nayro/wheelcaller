@@ -1,0 +1,177 @@
+// Écran de jeu : tirages lus sur l'écran partagé (lecture.js) ou saisis à la main, tendance, conseil, partie.
+// La partie reste dans le navigateur du joueur. Rien n'est envoyé.
+const WCJeu=(()=>{
+const $=i=>document.getElementById(i),RED=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+// Ce que chaque formule ouvre. Pendant l'essai, tout est ouvert.
+const NIVEAUX=['starter','pro','elite'],NOMS={starter:'Starter',pro:'Pro',elite:'Elite'};
+const OUVRE={strat:{douz:'pro',col:'pro',jb:'elite',t32:'elite'},cov:{70:'pro',80:'pro',90:'pro'},prog:{dal:'pro',par:'elite',fib:'elite'}};
+let niveau='starter',cle='',lecteur=null,open='';
+const permis=(k,v)=>NIVEAUX.indexOf(OUVRE[k]?.[v]||'starter')<=NIVEAUX.indexOf(niveau);
+const NEUF={table:'speed',strat:'num',cov:60,prog:'flat',base:1,max:300,h:[],step:0,wins:0,ses:0,sh:'off',perdu:0,on:0,last:null,hold:0,own:0,kept:0,force:0,ajout:null,vu:0,real:null};
+let s={...NEUF};
+const seq=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i),ALL=seq(1,36);
+const T={speed:['Speed Roulette','Tirages rapides',35],lightning:['Lightning Roulette','Un numéro simple paie 29 fois, pas 35',29],immersive:['Immersive Roulette','Roulette classique filmée de près',35],gold:['Gold Saloon','Roulette classique',35],prive:['Salon Privé','Roulette classique, mises plus élevées',35]};
+const S={num:['Numéros','Plusieurs numéros à la fois'],coul:['Couleurs','Rouge ou noir'],douz:['Douzaines','Un groupe de 12 : 1 à 12, 13 à 24 ou 25 à 36'],col:['Colonnes','Une des 3 colonnes de la table'],jb:['James Bond','Trois mises, tout sauf 1 à 12'],t32:['3/2','Une couleur et une colonne']};
+const C={60:22,70:25,80:29,90:32};
+const e=(...a)=>a.map(x=>x*s.base+' €').join(', ');
+const P={flat:['Mise fixe',()=>`Je mise toujours pareil.<br>Exemple : ${e(1,1,1)}`,'Risque faible'],dal:['Montée douce',()=>`Je perds : +${e(1)}. Je gagne : −${e(1)}.<br>Exemple, 2 pertes de suite : ${e(1,2,3)}`,"Risque moyen · méthode D'Alembert"],par:['Double si je gagne',()=>`Je gagne : je double. Je perds : je repars à ${e(1)}.<br>Exemple, 2 gains de suite : ${e(1,2,4)}`,'Risque moyen · méthode Paroli'],fib:['Rattrapage',()=>`Je perds : je monte de plus en plus vite.<br>5 pertes de suite : ${e(1,1,2,3,5,8)}`,'Risque élevé · méthode Fibonacci']};
+const M=[1,2,3,5,10,20,50],L=[50,100,200,300,500,1000];
+const FIB=[1,1,2,3,5,8,13,21];
+const col=n=>n?RED.has(n)?'R':'N':'Z',ball=n=>`<div class="n ${col(n)}">${n}</div>`;
+const eur=v=>(v>0?'+':v<0?'−':'')+Math.abs(v)+' €';
+function best(l,f,ks){const c=ks.map(k=>l.filter(n=>f(n)===k).length),m=Math.max(...c),tied=ks.filter((k,i)=>c[i]===m);
+ const k=tied.length>1?f(l.find(n=>tied.includes(f(n)))??ks[0]):tied[0];return[k??ks[0],m]}
+const zone=n=>n?Math.ceil(n/12):0,colu=n=>n?(n-1)%3+1:0;
+function calc(old){
+ const h=s.h.slice(old?1:0),l5=h.slice(0,5),l3=h.slice(0,3),jc=l5.filter(n=>!n||n>12).length,two=new Set(l5).size<5,[z,zc]=best(l5,zone,[1,2,3]),[c,cc]=best(l5,col,['R','N']),[k,kc]=best(l5,colu,[1,2,3]);
+ const u=s.base*(s.prog==='dal'?1+s.step:s.prog==='par'?2**s.wins:s.prog==='fib'?FIB[Math.min(s.step,7)]:1);
+ const cn=c==='R'?'Rouge':'Noir',reds=ALL.filter(n=>col(n)===c),kn=ALL.filter(n=>colu(n)===k),zn=ALL.filter(n=>zone(n)===z),zt=['','1 à 12','13 à 24','25 à 36'][z];
+ let bets,say,how;
+ if(s.strat==='num'){const q={};h.forEach(n=>q[n]=(q[n]||0)+1);
+  const sc=n=>(q[n]||0)*.4+(l5.includes(n)?2:0)+(l3.includes(n)?3:0)+(zone(n)===z?1.5:0),N=C[s.cov];
+  const p=[...ALL].sort((a,b)=>sc(b)-sc(a)||a-b).slice(0,N).sort((a,b)=>a-b);
+  bets=p.map(n=>({n:[n],m:u,p:T[s.table][2]}));say=`${N} numéros, ${u} € chacun`;how='Choisis selon les derniers tirages.'}
+ if(s.strat==='coul'){bets=[{n:reds,m:u,p:1}];say=`${cn}, ${u} €`;how=`${cn==='Rouge'?'Le rouge':'Le noir'} est sorti ${cc} fois sur 5.`}
+ if(s.strat==='douz'){bets=[{n:zn,m:u,p:2}];say=`Douzaine ${zt}, ${u} €`;how=`Cette zone est sortie ${zc} fois sur 5.`}
+ if(s.strat==='col'){bets=[{n:kn,m:u,p:2}];say=`Colonne ${k}, ${u} €`;how=`Cette colonne est sortie ${kc} fois sur 5.`}
+ if(s.strat==='jb'){bets=[{n:seq(19,36),m:14*u,p:1},{n:seq(13,18),m:5*u,p:5},{n:[0],m:u,p:T[s.table][2]}];say=`James Bond, ${20*u} €`;how=`${14*u} € sur 19 à 36, ${5*u} € sur 13 à 18, ${u} € sur le 0.`}
+ if(s.strat==='t32'){bets=[{n:reds,m:3*u,p:1},{n:kn,m:2*u,p:2}];say=`${cn} + colonne ${k}, ${5*u} €`;how=`${3*u} € sur ${cn.toLowerCase()}, ${2*u} € sur la colonne ${k}.`}
+ // Tendance nette = au moins 4 fois sur 5. Une couleur sort plus souvent qu'une douzaine : à égalité, la plus rare passe devant.
+ // Le robot ne propose que des mises simples : la mise totale ne monte jamais à cause d'une tendance.
+ const tip=[['douz',zc,`La douzaine ${zt} est sortie ${zc} fois sur 5.`,zc*2+1],['col',kc,`La colonne ${k} est sortie ${kc} fois sur 5.`,kc*2+.9],['coul',cc,`Le ${cn.toLowerCase()} est sorti ${cc} fois sur 5.`,cc*2]].filter(x=>x[1]>=4&&permis('strat',x[0])).sort((a,b)=>b[3]-a[3])[0];
+ const net=n=>bets.reduce((a,b)=>a+(b.n.includes(n)?b.m*b.p:-b.m),0),cover=[...new Set(bets.flatMap(b=>b.n))].sort((a,b)=>a-b),w=cover.map(net);
+ return{h,l5,zt,zc,cn,cc,go:{num:two,coul:cc>=4,douz:zc>=4,col:kc>=4,jb:jc===5,t32:cc>=4}[s.strat],tip,say,how,cover,net,stake:bets.reduce((a,b)=>a+b.m,0),lo:Math.min(...w),hi:Math.max(...w)}}
+const opts={table:()=>Object.entries(T).map(([k,v])=>[k,v[0],v[1]]),strat:()=>Object.entries(S).map(([k,v])=>[k,...v]),prog:()=>Object.entries(P).map(([k,v])=>[k,v[0],v[1]()+'<br><em>'+v[2]+'</em>']),
+ cov:()=>Object.entries(C).map(([k,n])=>{const g=(T[s.table][2]+1-n)*s.base;return[k,`${k} % (${n} numéros)`,`À ${s.base} € : ${eur(g)} si ça sort, ${eur(-n*s.base)} sinon`]})};
+const arrow='<svg width="16" height="10" viewBox="0 0 16 10" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M2 2l6 6 6-6"/></svg>';
+const vide=n=>'<div class="n vd"></div>'.repeat(Math.max(0,n));
+function draw(){
+ const d=calc(),fix=s.strat!=='num',left=s.max+s.ses,li=L.indexOf(s.max),mi=M.indexOf(s.base);
+ document.querySelectorAll('.f').forEach(f=>{const k=f.dataset.k,o=opts[k](),lock=k==='cov'&&fix,cur=o.find(x=>x[0]===String(s[k]));
+  f.querySelector('.dd')?.remove();f.querySelector('.menu')?.remove();f.querySelector('.fx')?.remove();
+  if(lock)return f.insertAdjacentHTML('beforeend',`<div class="fx">${d.cover.length} numéros sur 37</div>`);
+  const ligne=x=>permis(k,x[0])?`<button data-v="${x[0]}" class="${x===cur?'on':''}" ${x===cur?'aria-current="true"':''}>${x[1]}<small>${x[2]}</small></button>`:`<button disabled>${x[1]}<small>Avec la formule ${NOMS[OUVRE[k][x[0]]]}</small></button>`;
+  f.insertAdjacentHTML('beforeend',`<button class="dd" id="dd-${k}" aria-haspopup="true" aria-expanded="${open===k}" aria-labelledby="l-${k} dd-${k}"><span>${cur[1]}</span>${arrow}</button>`+(open===k?`<div class="menu">${o.map(ligne).join('')}</div>`:''))});
+ $('covhint').textContent=fix?'Décidée par la stratégie':'Combien de numéros je joue';
+ $('hist').innerHTML=d.h.slice(0,18).map(ball).join('')+vide(18-d.h.length);$('five').innerHTML=d.l5.map(ball).join('')+vide(5-d.l5.length);
+ $('lv').textContent=s.max+' €';$('lm').disabled=!li;$('lp').disabled=li===L.length-1;$('bv').textContent=s.base+' €';$('bm').disabled=!mi;$('bp').disabled=mi===M.length-1;$('bh').textContent={num:'Sur chaque numéro',jb:'Multipliée par 20',t32:'Multipliée par 5'}[s.strat]||'À chaque tour';
+ $('tz').textContent=`${d.zt} (${d.zc} sur 5)`;$('tc').textContent=`${d.cn} (${d.cc} sur 5)`;
+ const safe=s.prog==='flat'&&(fix||s.cov===60);
+ $('mode').style.visibility=s.real?'hidden':'';$('mode').innerHTML=safe?s.own?'Ta stratégie, réglage prudent':'Réglage choisi par le robot':'<button class="lk" id="reset">Revenir au réglage prudent</button>';
+ $('say').textContent=d.say;$('how').textContent=d.how;
+ $('nums').style.gridTemplateColumns=`repeat(${d.cover.length>22?16:d.cover.length===12?12:11},minmax(0,44px))`;$('nums').innerHTML=d.cover.map(ball).join('');
+ $('res').innerHTML=`<div>Mise totale <strong>${d.stake} €</strong></div><div>Si un numéro sort <strong>${d.lo===d.hi?eur(d.lo):`${eur(d.lo)} à ${eur(d.hi)}`}</strong></div><div>Sinon <strong>${eur(-d.stake)}</strong></div>`;
+ const over=d.stake>left,g=over?'stop':d.go?'go':'wait';
+ $('sig').className=g;$('sigt').textContent={go:'Joue',wait:'Attends',stop:'Stop'}[g];$('sigw').textContent={go:'La tendance est nette.',wait:'Pas de tendance nette '+{num:'sur les numéros',coul:'sur les couleurs',douz:'sur les douzaines',col:'sur les colonnes',jb:'pour James Bond',t32:'pour le 3/2'}[s.strat]+'.',stop:left<=0?'Ton budget de jeu est épuisé.':'Cette mise dépasse ce qu\'il te reste.'}[g];
+ $('bet').textContent=s.on?'Annuler':'J\'ai misé';
+ // Attends ou Stop : pas de mise affichée, pour ne pas contredire le signal.
+ const f=g==='wait'&&s.force,no=g!=='go'&&!f;$('force').hidden=g!=='wait';$('force').textContent=f?'Annuler':'Jouer quand même';if(f)$('how').textContent='Le robot conseille d\'attendre. C\'est toi qui décides.';$('nums').hidden=$('res').hidden=no;
+ if(no){$('say').textContent=g==='wait'?'Ne mise pas ce tour':'Ne mise plus';$('how').textContent=g==='wait'?'Le robot te dira quand la tendance sera nette.':left<=0?'Ta partie est finie pour aujourd\'hui.':'Baisse ta mise de départ ou arrête-toi là.'}
+ // Une proposition seulement si la stratégie en cours n'a plus de tendance nette, et pas dans les 5 tirages après un choix.
+ const tip=g==='wait'&&!f&&!s.real&&!s.hold&&d.tip;$('tip').hidden=!tip;
+ if(tip){$('how').textContent='';$('tipw').textContent=tip[2];$('yes').textContent='Passer aux '+S[tip[0]][0].toLowerCase();$('yes').dataset.k=tip[0];$('keep').textContent='Garder '+S[s.strat][0]}
+ const kept=g==='wait'&&!f&&!s.real&&s.kept&&s.hold;$('how').className=kept?'k':'';if(kept)$('how').textContent=`Tu gardes ${S[s.strat][0]}. Le robot continue de te conseiller à chaque tirage.`;
+ const ex=!!s.real,hd=document.querySelector('header');$('ban').hidden=!ex;$('sl').textContent=ex?'Partie d\'exemple':'Ma partie';hd.inert=$('prev').inert=ex;hd.style.visibility=ex?'hidden':'';
+ $('prev').style.visibility=s.last?'':'hidden';
+ if(s.last){const w=s.last.v>0;$('pn').textContent=`le ${s.last.n} est sorti`;$('msg').className=s.on?w?'won':'lost':'';$('msg').textContent=s.on?`${w?'Gagné':'Perdu'} : ${eur(s.last.v)}`:'Pas joué ? Ne clique pas.'}
+ $('warn').textContent=!no&&d.hi<=0?'Attention : sur cette table, tu perds même si un numéro sort.':'';
+ etat(d.h.length);
+ $('ses').textContent=Math.abs(s.ses)+' € '+(s.ses<0?'perdus':'gagnés');$('ses').className=s.ses<0?'neg':'pos';
+ garde()}
+// Sans tirages sûrs, le robot ne donne aucun signal : il dit ce qui lui manque.
+function etat(n){
+ const m=s.real?'on':s.sh,manq=5-n,pl=manq>1?'s':'',lit=m==='on';
+ $('sht').className=lit&&!s.perdu?'on':'';$('sht').textContent=s.real||m==='off'||m==='stop'?'':lit?s.perdu?'Partage en cours':'Lecture en cours':'Saisie à la main';
+ $('shb').textContent=m==='man'?'Ajouter un tirage':'Arrêter';$('shb').hidden=!!s.real||m==='off'||m==='stop';$('shc').hidden=m!=='man';
+ $('add').style.visibility=!s.real&&lit&&n?'':'hidden';
+ if(n<5)$('tz').textContent=$('tc').textContent='Pas encore';
+ // [couleur, signal, raison, titre, explication, bouton 1, bouton « Saisir à la main »]
+ const e=m==='off'?['idle','Prêt','Il ne manque que les tirages de ta table.','Partage ton écran','Le robot lira chaque tirage de ta table tout seul.','Partager mon écran',1]
+  :m==='stop'?['idle','Lecture arrêtée','Le robot ne voit plus ta table.','Partage ton écran pour reprendre','Le robot lira chaque tirage de ta table tout seul.','Partager mon écran',1]
+  :lit&&s.perdu?['idle','Je ne vois pas ta table','Le robot ne trouve pas les derniers numéros.','Agrandis la fenêtre de ta table','La ligne des derniers numéros doit être visible. La lecture reprend toute seule.','Choisir une autre fenêtre',1]
+  :lit&&!n?['idle','Un instant','Le robot cherche ta table.','Je cherche les derniers numéros','Laisse la fenêtre de ta table bien visible.','',0]
+  :n<5?['wait','Attends','Il faut 5 tirages pour voir une tendance.',`Encore ${manq} tirage${pl}`,lit?'Le robot attend les prochains tirages.':'Ajoute les derniers numéros sortis à ta table, du plus ancien au plus récent.',lit?'':'Ajouter un tirage',0]:null;
+ $('dem').hidden=!e||!(e[5]||e[6]);if(!e||s.real)return;
+ $('force').hidden=$('tip').hidden=$('nums').hidden=$('res').hidden=true;$('warn').textContent='';$('how').className='k';
+ $('sig').className=e[0];$('sigt').textContent=e[1];$('sigw').textContent=e[2];$('say').textContent=e[3];$('how').textContent=e[4];$('d1').textContent=e[5];$('d1').hidden=!e[5];$('d2').hidden=!e[6]}
+
+function tirage(n){s.force=0;s.last=s.h.length>=5?{n,v:calc().net(n)}:null;s.on=0;s.hold=Math.max(0,s.hold-1);s.h=[n,...s.h].slice(0,60);s.vu=Date.now()}
+// Pendant un exemple, la vraie partie continue de s'enregistrer derrière.
+function vraie(f){if(!s.real){f();return draw()}const ex=s;s=ex.real;f();garde();ex.real=s;s=ex}
+// « J'ai misé » porte sur le tour précédent : le robot connaît son conseil et le numéro sorti, il en déduit gagné ou perdu.
+function bet(){if(s.on){Object.assign(s,s.back);s.on=0;return draw()}
+ const w=s.last.v>0;s.back={ses:s.ses,step:s.step,wins:s.wins};s.ses+=s.last.v;s.on=1;
+ // Réglage changé depuis ce tour : la nouvelle progression part de zéro.
+ if(!s.last.vieux){if(s.prog==='dal')s.step=Math.max(0,s.step+(w?-1:1));if(s.prog==='par')s.wins=w?(s.wins+1)%3:0;if(s.prog==='fib')s.step=w?Math.max(0,s.step-2):Math.min(7,s.step+1)}
+ draw()}
+function redo(){s.step=s.wins=0;if(s.on)s.back={...s.back,step:0,wins:0};if(s.last)s.last.vieux=1}
+function set(k,v){if(!permis(k,v))return;s[k]=k==='cov'?+v:v;
+ if(k==='strat'){s.force=0;s.cov=60;s.prog='flat';s.hold=5;s.own=1;s.kept=0}
+ if(k==='table'){s.force=s.hold=s.kept=0;if(s.sh!=='on'){s.h=[];s.last=null;s.on=0;if(s.sh==='stop')s.sh='off'}}
+ if(k!=='cov')redo()}
+
+document.addEventListener('click',e=>{const dd=e.target.closest('.dd'),o=e.target.closest('.menu button'),f=e.target.closest('.f');
+ if(o){if(o.disabled)return;const k=f.dataset.k;set(k,o.dataset.v);open='';draw();$('dd-'+k).focus()}
+ else if(dd){const k=f.dataset.k;open=open===k?'':k;draw();$('dd-'+k).focus()}
+ else if(e.target.id==='reset'){s.cov=60;s.prog='flat';redo();draw()}
+ else if(open&&!e.target.closest('.menu')){open='';draw()}});
+document.addEventListener('keydown',e=>{if(!open)return;const k=open,b=[...document.querySelectorAll('.menu button:enabled')],i=b.indexOf(document.activeElement);
+ if(e.key==='Escape'){open='';draw();$('dd-'+k).focus()}
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();b[(i+(e.key==='ArrowDown'?1:i<0?0:-1)+b.length)%b.length].focus()}});
+$('bet').onclick=bet;$('force').onclick=()=>{s.force=!s.force;draw()};
+$('yes').onclick=()=>{set('strat',$('yes').dataset.k);s.own=0;draw()};$('keep').onclick=()=>{s.hold=5;s.kept=1;draw()};
+const mv=d=>{s.base=M[M.indexOf(s.base)+d];redo();draw()};$('bm').onclick=()=>mv(-1);$('bp').onclick=()=>mv(1);
+$('lm').onclick=()=>{s.max=L[L.indexOf(s.max)-1];draw()};$('lp').onclick=()=>{s.max=L[L.indexOf(s.max)+1];draw()};
+// Trois exemples : chacun remet des réglages simples pour que son signal s'affiche à coup sûr.
+const X={go:{ses:12,h:[14,23,30,14,17]},wait:{ses:4,h:[5,20,33,10,14]},stop:{ses:-300,h:[31,0,26,8,29]}},rest=[28,36,0,12,5,33,17,26,3,9,31,20,11];
+document.querySelector('.ex').onclick=e=>{const x=X[e.target.dataset.x];if(!x)return;open='';
+ s={...NEUF,table:s.table,strat:x===X.stop||s.strat==='num'?s.strat:'num',ses:x.ses,h:[...x.h,...rest],sh:'on',real:s.real||s};
+ s.last={n:s.h[0],v:calc(1).net(s.h[0])};draw()};
+$('home').onclick=()=>{s=s.real;draw();document.querySelector('.ex button').focus()};
+$('help').onclick=()=>$('dh').showModal();$('dhx').onclick=()=>$('dh').close();
+
+// --- Saisie à la main
+$('pad').innerHTML=seq(0,36).map(n=>`<button class="n ${col(n)}" data-n="${n}">${n}</button>`).join('');
+$('pad').onclick=e=>{const n=e.target.dataset.n;if(!n)return;$('da').close();if(s.sh==='on')s.ajout=+n;tirage(+n);draw()};
+const pad=()=>{const m=s.sh==='man';$('dat').textContent=m?'Ajouter un tirage':'Le robot a raté un tirage ?';$('dap').textContent=m?'Clique sur le numéro qui est sorti : il s\'ajoute à l\'historique.':'Ça peut arriver, par exemple si internet a coupé. Clique sur le numéro qui est sorti : il s\'ajoute à l\'historique.';$('da').showModal()};
+$('add').onclick=pad;$('dax').onclick=()=>$('da').close();
+$('d2').onclick=()=>{coupe();if(s.sh==='off'){s.h=[];s.last=null}s.sh='man';s.perdu=0;nouvelle();draw();pad()};
+
+// --- Lecture de l'écran partagé
+const coupe=()=>{const l=lecteur;lecteur=null;l?.arreter()};
+const part=()=>{$('pm').textContent=navigator.mediaDevices?.getDisplayMedia?'':'Ce navigateur ne permet pas le partage. Utilise Chrome ou Edge sur un ordinateur, ou saisis les tirages à la main.';$('pgo').disabled=!navigator.mediaDevices?.getDisplayMedia;$('dp').showModal()};
+function lu(e){
+ if(e.type==='debut'){const h=e.tirages.filter(n=>n!==null);s.perdu=0;s.ajout=null;s.vu=Date.now();
+  if(h.slice(0,8).join()===s.h.slice(0,8).join())return;
+  s.h=h;s.last=null;s.on=s.force=0}
+ if(e.type==='tirages'){const t=[...e.tirages].reverse();if(s.ajout!==null&&t[0]===s.ajout)t.shift();s.ajout=null;s.perdu=0;t.forEach(tirage)}
+ if(e.type==='cherche')s.perdu=1;
+ if(e.type==='vu')s.perdu=0;
+ if(e.type==='fin'){lecteur=null;s.sh='stop';s.perdu=s.force=0}}
+$('shc').onclick=part;$('pno').onclick=()=>$('dp').close();
+$('pgo').onclick=async()=>{$('pgo').disabled=true;
+ try{let moi;const l=await WCLecture.demarrer(e=>{if(!moi||moi===lecteur)vraie(()=>lu(e))});
+  coupe();lecteur=moi=l;$('dp').close();
+  s.sh='on';s.perdu=0;s.ajout=null;if(Date.now()-s.vu>6e5){s.h=[];s.last=null}nouvelle();draw();$('shb').focus()}
+ catch(e){console.error(e);$('pm').textContent='Le partage n\'a pas démarré. Clique sur « Continuer » et choisis la fenêtre de ta table.'}
+ $('pgo').disabled=false};
+$('d1').onclick=()=>s.sh==='man'?pad():part();
+$('shb').onclick=()=>{if(s.sh==='man')return pad();coupe();s.sh='stop';s.perdu=s.force=0;draw();$('d1').focus()};
+
+// --- Partie gardée dans le navigateur
+function garde(){if(cle)try{localStorage.setItem(cle,JSON.stringify({...(s.real||s),real:null,jour:s.jour}))}catch{}}
+// Un nouveau jour ouvre une nouvelle partie : le compteur et la progression repartent de zéro.
+function nouvelle(){const j=new Date().toDateString();if(s.jour===j||Date.now()-s.vu<36e5)return;s.jour=j;s.ses=s.step=s.wins=s.on=0}
+function ouvrir(c){
+ niveau=NIVEAUX.includes(c.niveau)?c.niveau:'elite';
+ if(!cle){cle='wc_partie_'+c.id;try{s={...NEUF,...JSON.parse(localStorage.getItem(cle)),real:null}}catch{s={...NEUF}}
+  if(s.sh==='on')s.sh='stop';s.perdu=0;
+  // Des tirages trop vieux ne disent plus rien de la table.
+  if(Date.now()-s.vu>9e5){s.h=[];s.last=null;s.on=0;s.sh='off'}
+  nouvelle();
+  const v='wc_aide_'+c.id;if(!localStorage.getItem(v)){localStorage.setItem(v,'1');$('dh').showModal()}}
+ for(const k of['strat','cov','prog'])if(!permis(k,s[k]))s[k]=NEUF[k];
+ draw()}
+function fermer(){coupe();if(s.real)s=s.real;if(s.sh==='on')s.sh='stop'}
+return{ouvrir,fermer}})();
+WCCompte.demarrer(WCJeu);

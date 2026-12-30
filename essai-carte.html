@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Page de carte (essai)</title><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f6f7f9;color:#1a1f28;font:18px/1.45 Arial,sans-serif}main{width:min(460px,90vw);background:#fff;border-radius:12px;padding:28px;box-shadow:0 4px 24px #0002}h1{font-size:24px;margin:0 0 10px}button{display:block;width:100%;font:inherit;font-weight:700;min-height:50px;border-radius:8px;border:1px solid #1a1f28;background:#1a1f28;color:#fff;margin-top:12px;cursor:pointer}button+button{background:none;color:inherit}</style>
+</head><body><main><h1>Page de carte (essai)</h1><p id="t"></p><button id="o">Faire comme si j'avais donné ma carte</button><button id="n">Revenir sans donner ma carte</button></main>
+<script src="essai.js"></script><script>
+const E=window.WC_ESSAI,q=new URLSearchParams(location.search);if(!E)location.replace('index.html');
+const c=E.donnees().comptes.find(x=>x.id===q.get('u'));if(!c)location.replace('index.html');
+const p=q.get('carte')?null:E.tarif(q.get('pack')),eur=x=>(x/100).toFixed(2).replace('.',',')+' €';
+t.textContent=p?`Ici s'ouvrira la vraie page de paiement sécurisée. ${c.essai_utilise?eur(p.prix)+" aujourd'hui":'0 € aujourd\'hui, puis '+eur(p.premier_mois)+' dans 7 jours'}, formule ${p.nom}.`:'Ici s\'ouvrira la vraie page pour changer de carte.';
+o.onclick=()=>{if(!p){if(c.statut==='impaye')Object.assign(c,{statut:'abonne',prochain_paiement:E.iso(30)});c.carte_fin='1881';E.garde();return location.href='app.html'}
+Object.assign(c,{pack:p.pack,carte_fin:'4242',annule:false,acces_fin:null,code_promo:q.get('code')},c.essai_utilise?{statut:'abonne',prochain_paiement:E.iso(30),prochain_montant:p.prix}:{statut:'essai',essai_utilise:true,essai_fin:E.iso(7),prochain_paiement:E.iso(7),prochain_montant:p.premier_mois});E.garde();location.href='index.html?inscription=ok'};
+n.onclick=()=>location.href=p?'index.html?inscription=annulee':'app.html';
+</script></body></html>
