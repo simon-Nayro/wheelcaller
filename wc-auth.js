@@ -89,7 +89,7 @@ const WC_REFUS = {
 
 // Renvoie la réponse, avec .message prêt à afficher quand .erreur est présent.
 async function wcAppel(fonction, corps){
-  const { data, error } = await sb.functions.invoke(fonction, { body: { ...corps, langue: window.wcLangue?.l || 'fr' } });
+  const { data, error } = await sb.functions.invoke(fonction, { body: { ...corps, langue: window.wcLangue?.l } });
   if(error){ console.error(fonction, error); return { erreur:'technique', message:tr('Un problème est survenu. Réessaie.') }; }
   return data.erreur ? { ...data, message: tr(WC_REFUS[data.erreur] || 'Un problème est survenu. Réessaie.') } : data;
 }

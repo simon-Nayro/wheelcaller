@@ -333,9 +333,12 @@ function page(premiere){
  document.querySelectorAll('[data-langue]').forEach(e=>e.innerHTML=['fr','en'].map(x=>`<button type="button" lang="${x}" data-l="${x}" aria-label="${x==='fr'?'Français':'English'}" aria-pressed="${x===l}">${x.toUpperCase()}</button>`).join(''));
  D.style.visibility=''}
 const suite=[];
+function passe(n){l=n;D.lang=l;page();suite.forEach(f=>f())}
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-langue] button');if(!b||b.dataset.l===l)return;
- l=b.dataset.l;ecrit(l);D.lang=l;page();suite.forEach(f=>f());b.isConnected||document.querySelector(`[data-langue] [data-l=${l}]`)?.focus()});
-return{get l(){return l},get zone(){return l==='en'?'en-GB':'fr-FR'},mot,page,quand:f=>suite.push(f)}})();
+ ecrit(b.dataset.l);passe(b.dataset.l);document.dispatchEvent(new Event('wc-langue'));b.isConnected||document.querySelector(`[data-langue] [data-l=${l}]`)?.focus()});
+return{get l(){return l},get zone(){return l==='en'?'en-GB':'fr-FR'},mot,page,
+ // Langue du compte : seulement si le visiteur n'a rien choisi sur cet appareil.
+ compte:x=>{if(ok(x)&&x!==l&&!ok(lit()))passe(x)},quand:f=>suite.push(f)}})();
 
 function tr(s,...v){
  if(typeof s==='string')return wcLangue.l==='en'?wcLangue.mot(s):s;

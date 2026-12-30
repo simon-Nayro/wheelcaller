@@ -92,8 +92,10 @@ async function factures(){$('a4').textContent=tr('Un instant…');
  catch(e){console.error(e);$('a4').textContent=tr('Impossible de les afficher. Réessaie plus tard.')}}
 
 async function demarrer(j){jeu=j;branche();wcLangue.quand(()=>{if(c)dessine()});
+ // Garde la langue choisie dans le compte, pour les emails. Un échec ne gêne pas le joueur.
+ document.addEventListener('wc-langue',()=>{if(c)wcAbonnement('langue').catch(()=>{})});
  try{const[n,t]=await Promise.all([wcCompte(),wcTarifs().catch(()=>[])]);if(!n)return location.replace('index.html?connexion=1');
-  T=Object.fromEntries(t.map(x=>[x.pack,x]));c=n;dessine();
+  T=Object.fromEntries(t.map(x=>[x.pack,x]));wcLangue.compte(n.langue);c=n;dessine();
   // L'accès peut se fermer pendant que la page reste ouverte.
   setInterval(()=>{if(!occupe&&!document.querySelector('dialog[open]'))lis().catch(()=>{})},6e5)}
  catch(e){console.error(e);$('charge').innerHTML=`${tr('Je n\'arrive pas à ouvrir ton compte.')} <button class="lk" onclick="location.reload()">${tr('Réessayer')}</button>`}}

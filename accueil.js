@@ -92,6 +92,7 @@ let nouveau=false;sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY'){no
  if(stop){I.jeton=stop;I.mode='stop';return pas('stop')}
  const{data:{session}}=await sb.auth.getSession();if(nouveau)return;
  if(rep){const r=await wcReprise(rep);if(r.erreur){inscrire();$('e1').textContent=r.message;return}
+  wcLangue.compte(r.langue);
   Object.assign(I,{jeton:rep,email:r.email||'',jours:r.essai_jours||7,reduit:r.prix_reduit!==false,mode:'reprise'});if(r.pack&&T[r.pack])document.querySelector(`[name=pl][value=${r.pack}]`).checked=true;
   I.fin=r.offre_fin;offre();
   if(!r.connecter)return formule();
