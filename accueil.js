@@ -67,6 +67,7 @@ form('f4','e4',async()=>{const m=$('em4').value.trim();if(!MAIL.test(m))return K
 form('f5','e5',async()=>{const password=$('wcNewPwd').value;if(password.length<8)return COURT;const{error}=await sb.auth.updateUser({password});if(error)return error.code==='same_password'?'C\'est déjà ton mot de passe.':wcErr(error);jeu()});
 $('stp').onclick=()=>envoi($('stp'),'e7',async()=>{const r=await wcStopRelances(I.jeton);if(r.erreur)return r.message;$('stp').hidden=true;$('ist').textContent='C\'est noté, tu ne recevras plus ces emails.'});
 
+$('shot').onclick=()=>$('big').showModal();$('big').querySelector('.x').onclick=()=>$('big').close();
 const Z=[['down','etapes'],['prix','formules']];Z.forEach(([b,z])=>$(b).onclick=()=>{const o=$(z).hidden;Z.forEach(([c,y])=>{const v=o&&c===b;$(y).hidden=!v;$(c).setAttribute('aria-expanded',v)});o?$('togs').scrollIntoView():scrollTo(0,0)});
 
 // Lien « mot de passe oublié » reçu par email.

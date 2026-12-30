@@ -21,6 +21,7 @@ p{margin:0}.sub{font-size:22px;max-width:27em;text-wrap:pretty}
 .cta{margin:28px 0 14px;min-height:64px;padding:0 32px;border:0;border-radius:12px;background:var(--bright);color:#1c1500;font-weight:700;font-size:22px}.cta:hover{background:#ffe45c}
 .note{color:var(--soft)}
 figure{margin:0}#shot{display:block;width:100%;padding:0;border:2px solid var(--gold);border-radius:14px;overflow:hidden;background:var(--bg);box-shadow:0 24px 60px #000a;height:auto}
+#shot img{display:block;width:100%;height:auto}#shot{position:relative}.play{position:absolute;left:50%;top:84%;transform:translate(-50%,-50%);width:86px;height:86px;border-radius:50%;background:var(--bright);color:#1c1500;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 30px #000c}#shot:hover .play{background:#ffe45c}
 figcaption{position:relative;margin-top:10px;color:var(--soft);font-size:16px;text-align:center}
 footer{border-top:1px solid var(--line);padding-top:12px;font-size:16px;color:var(--ink);text-align:center}footer strong{color:var(--gold)}
 .tog{border:2px solid var(--gold);border-radius:10px;background:var(--card);padding:0 20px;scroll-margin-top:20px;display:flex;align-items:center;gap:12px;min-height:44px;color:var(--ink);font-weight:600;text-decoration:none}.tog:hover{color:var(--gold)}i{width:10px;height:10px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px);flex:none}
@@ -34,11 +35,12 @@ h3{font-size:24px;line-height:1.2;margin:20px 0 6px}ol p{text-wrap:pretty}.hones
 .lead{font-size:22px;text-align:center;margin-bottom:24px;text-wrap:balance}.f{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:22px 26px 24px}.f h3{font:400 34px/1 "Bebas Neue",Impact,sans-serif;letter-spacing:1px;color:var(--bright);margin:0 0 8px}
 .pr{font-size:19px}.pr b{font-size:38px;line-height:1.1}.of{color:var(--gold);font-weight:600;margin-bottom:16px}.f ul{list-style:none;margin:0;padding:14px 0 0;border-top:1px solid var(--line)}.f li+li{margin-top:8px}#fin{text-align:center;margin-top:24px}#fin .cta{margin:0}
 dialog{background:var(--ink);color:#16241b;border:0;border-radius:14px;padding:26px;width:min(520px,92vw)}dialog::backdrop{background:#000b}dialog h2{font:400 34px/1.1 "Bebas Neue",Impact,sans-serif;margin:0 0 8px}
+#big{width:min(680px,92vw)}#vo{margin-top:14px;border-left:4px solid #16241b;padding-left:18px;font-size:20px}#vo p+p{margin-top:10px}
 dialog button{min-height:48px;margin-top:18px;padding:0 24px;border:0;border-radius:10px;background:#16241b;color:var(--ink);font-weight:700}dialog :focus-visible{outline-color:#16241b}
 @media(max-height:680px) and (min-width:901px){#hero{padding:12px 0 10px}main{padding:8px 0}h1{font-size:clamp(44px,4.8vw,66px)}.cta{margin-top:20px}}
 @media(min-width:901px) and (max-width:1100px){.note{font-size:17px}}
 @media(max-width:900px){#app{padding:0 16px 16px}#hero{padding-top:16px}.pan{padding:20px 0 36px}ol{grid-template-columns:minmax(0,1fr);gap:36px}main{grid-template-columns:minmax(0,1fr);gap:32px}.logo .lg{width:44px;height:44px}.logo strong{font-size:25px;letter-spacing:2px}.logo span{font-size:10px;letter-spacing:1px}#login{padding:0 12px;font-size:16px}}
-@media(max-width:600px){.cta{width:100%;padding:0 12px}}
+@media(max-width:600px){.play{width:56px;height:56px}.cta{width:100%;padding:0 12px}}
 #sign{max-width:760px;margin:auto;padding:18px 24px 24px;min-height:100dvh;display:flex;flex-direction:column}#sign[hidden],#app[hidden],.et[hidden],#f2[hidden]{display:none}#f2{margin:8px 0}#rm{min-height:28px}
 .lk{background:none;border:0;padding:0;min-height:44px;text-decoration:underline;text-underline-offset:4px;font-weight:600}.lk:hover{color:var(--gold)}
 #pas{color:var(--gold);font-weight:600;margin:26px 0 4px}#sign h1{font-size:52px;margin:0 0 10px;outline:0}#sign .intro{margin-bottom:18px;text-wrap:pretty}.et{flex:1}
@@ -61,7 +63,7 @@ fieldset{border:0;margin:0 0 14px;padding:0;display:grid;grid-template-columns:r
 <p class="sub">WheelCaller suit les tirages de ta table et te dit : Joue, Attends ou Stop.</p>
 <button id="go" class="cta">Essayer 7 jours gratuitement</button>
 <p class="note">0 € pendant 7 jours.</p><p class="note">V1 en test, sur ordinateur. Bientôt sur téléphone.</p></div>
-<figure><img id="shot" src="ecran-de-jeu.webp" width="2400" height="1300" alt="L'écran de jeu WheelCaller : réglages, derniers tirages, tendance et conseil du robot"><figcaption>L'écran de jeu de WheelCaller.</figcaption></figure></main>
+<figure><button id="shot" aria-label="Regarder la vidéo de présentation"><img src="ecran-de-jeu.webp" width="2400" height="1300" alt="L'écran de jeu WheelCaller : réglages, derniers tirages, tendance et conseil du robot"><span class="play" aria-hidden="true"><svg viewBox="0 0 24 24" width="38" height="38"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg></span></button><figcaption>Découvre WheelCaller en 45 secondes.</figcaption></figure></main>
 <div id="togs"><button id="down" class="tog" aria-expanded="false" aria-controls="etapes">Comment ça marche ? <i></i></button><button id="prix" class="tog" aria-expanded="false" aria-controls="formules">Voir les prix <i></i></button></div></div>
 <section id="etapes" class="pan" aria-label="Comment ça marche ?" hidden>
 <ol>
@@ -122,6 +124,13 @@ fieldset{border:0;margin:0 0 14px;padding:0;display:grid;grid-template-columns:r
 <form id="f5" novalidate><label class="fd">Nouveau mot de passe (8 caractères minimum)<input id="wcNewPwd" type="password" autocomplete="new-password"></label><p class="er" id="e5" role="alert"></p><button class="cta">Enregistrer et me connecter</button></form></section>
 <section class="et" id="s-stop" hidden><h1 tabindex="-1">Ne plus recevoir ces emails</h1><p class="intro" id="ist">On arrête les rappels sur ton inscription. Ton compte n'est pas supprimé.</p><button class="cta" id="stp">Ne plus recevoir ces emails</button><p class="er" id="e7" role="alert"></p></section>
 </div>
+<dialog id="big"><h2>La vidéo de présentation</h2><p>La vidéo arrive bientôt. En attendant, voici ce qu'elle raconte.</p>
+<div id="vo"><p>WheelCaller, c'est ton assistant pour la roulette en direct.</p>
+<p>Tu choisis ta table et ton budget, puis tu partages ton écran. Le robot lit les tirages et regarde les cinq derniers.</p>
+<p>Une tendance est nette ? Il te propose une stratégie et te dit Joue : quoi jouer, et combien miser. Rien de net ? Il te dit Attends. Ton budget est épuisé ? Il te dit Stop.</p>
+<p>Tu suis son conseil, ou tu gardes ta stratégie. C'est toujours toi qui décides.</p>
+<p>La roulette reste un jeu de hasard : le robot ne prédit pas le prochain numéro. Il t'aide à jouer avec méthode et à garder la main sur ton budget.</p>
+<p>Essaie WheelCaller gratuitement pendant sept jours.</p></div><button class="x">Fermer</button></dialog>
 <script src="vendor/supabase-2.121.0.js"></script>
 <script src="essai.js"></script>
 <script src="wc-auth.js"></script>
