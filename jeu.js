@@ -12,7 +12,7 @@ let s={...NEUF};
 const seq=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i),ALL=seq(1,36);
 const T={speed:['Speed Roulette','Tirages rapides',35],lightning:['Lightning Roulette','Un numéro simple paie 29 fois, pas 35',29],xxxtreme:['XXXtreme Lightning','Un numéro simple paie 19 fois, pas 35',19],immersive:['Immersive Roulette','Roulette classique filmée de près',35],gold:['Gold Saloon','Roulette classique',35],prive:['Salon Privé','Roulette classique, mises plus élevées',35]};
 const S={num:['Numéros','Plusieurs numéros à la fois'],coul:['Couleurs','Rouge ou noir'],douz:['Douzaines','Un groupe de 12 : 1 à 12, 13 à 24 ou 25 à 36'],col:['Colonnes','Une des 3 colonnes de la table'],jb:['James Bond','Trois mises, tout sauf 1 à 12'],t32:['3/2','Une couleur et une colonne']};
-const C={60:22,70:25,80:29,90:32};
+const C={10:4,20:7,30:11,60:22,70:25,80:29,90:32};
 const e=(...a)=>a.map(x=>x*s.base+' €').join(', ');
 const P={flat:['Mise fixe',()=>`Je mise toujours pareil.<br>Exemple : ${e(1,1,1)}`,'Risque faible'],dal:['Montée douce',()=>`Je perds : +${e(1)}. Je gagne : −${e(1)}.<br>Exemple, 2 pertes de suite : ${e(1,2,3)}`,"Risque moyen · méthode D'Alembert"],par:['Double si je gagne',()=>`Je gagne : je double. Je perds : je repars à ${e(1)}.<br>Exemple, 2 gains de suite : ${e(1,2,4)}`,'Risque moyen · méthode Paroli'],fib:['Rattrapage',()=>`Je perds : je monte de plus en plus vite.<br>5 pertes de suite : ${e(1,1,2,3,5,8)}`,'Risque élevé · méthode Fibonacci']};
 const M=[1,2,3,5,10,20,50],L=[50,100,200,300,500,1000];
@@ -42,7 +42,7 @@ function calc(old){
  const net=n=>bets.reduce((a,b)=>a+(b.n.includes(n)?b.m*b.p:-b.m),0),cover=[...new Set(bets.flatMap(b=>b.n))].sort((a,b)=>a-b),w=cover.map(net);
  return{h,l5,zt,zc,cn,cc,go:{num:two,coul:cc>=4,douz:zc>=4,col:kc>=4,jb:jc===5,t32:cc>=4}[s.strat],tip,say,how,cover,net,stake:bets.reduce((a,b)=>a+b.m,0),lo:Math.min(...w),hi:Math.max(...w)}}
 const opts={table:()=>Object.entries(T).map(([k,v])=>[k,v[0],v[1]]),strat:()=>Object.entries(S).map(([k,v])=>[k,...v]),prog:()=>Object.entries(P).map(([k,v])=>[k,v[0],v[1]()+'<br><em>'+v[2]+'</em>']),
- cov:()=>Object.entries(C).map(([k,n])=>{const g=(T[s.table][2]+1-n)*s.base;return[k,`${k} % (${n} numéros)`,`À ${s.base} € : ${eur(g)} si ça sort, ${eur(-n*s.base)} sinon`]})};
+ cov:()=>Object.entries(C).map(([k,n])=>{const g=(T[s.table][2]+1-n)*s.base;return[k,`${k} % (${n} numéros)`,`Sort environ ${k/10} fois sur 10. À ${s.base} € : ${eur(g)} si ça sort, ${eur(-n*s.base)} sinon`]})};
 const arrow='<svg width="16" height="10" viewBox="0 0 16 10" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M2 2l6 6 6-6"/></svg>';
 const vide=n=>'<div class="n vd"></div>'.repeat(Math.max(0,n));
 function draw(){
@@ -57,10 +57,10 @@ function draw(){
  $('hist').innerHTML=d.h.slice(0,18).map(ball).join('')+vide(18-d.h.length);$('five').innerHTML=d.l5.map(ball).join('')+vide(5-d.l5.length);
  $('lv').textContent=s.max+' €';$('lm').disabled=!li;$('lp').disabled=li===L.length-1;$('bv').textContent=s.base+' €';$('bm').disabled=!mi;$('bp').disabled=mi===M.length-1;$('bh').textContent={num:'Sur chaque numéro',jb:'Multipliée par 20',t32:'Multipliée par 5'}[s.strat]||'À chaque tour';
  $('tz').textContent=`${d.zt} (${d.zc} sur 5)`;$('tc').textContent=`${d.cn} (${d.cc} sur 5)`;
- const safe=s.prog==='flat'&&(fix||s.cov===60);
- $('mode').style.visibility=s.real?'hidden':'';$('mode').innerHTML=safe?s.own?'Ta stratégie, réglage prudent':'Réglage choisi par le robot':'<button class="lk" id="reset">Revenir au réglage prudent</button>';
+ const safe=s.prog==='flat'&&(fix||s.cov<=60);
+ $('mode').style.visibility=s.real?'hidden':'';$('mode').innerHTML=safe?s.own||!fix&&s.cov!==60?'Ta stratégie, réglage prudent':'Réglage choisi par le robot':'<button class="lk" id="reset">Revenir au réglage prudent</button>';
  $('say').textContent=d.say;$('how').textContent=d.how;
- $('nums').style.gridTemplateColumns=`repeat(${d.cover.length>22?16:d.cover.length===12?12:11},minmax(0,44px))`;$('nums').innerHTML=d.cover.map(ball).join('');
+ $('nums').style.gridTemplateColumns=`repeat(${d.cover.length>22?16:d.cover.length===12?12:Math.min(11,d.cover.length)},minmax(0,${d.cover.length<8?64:44}px))`;$('nums').innerHTML=d.cover.map(ball).join('');
  $('res').innerHTML=`<div>Mise totale <strong>${d.stake} €</strong></div><div>Si un numéro sort <strong>${d.lo===d.hi?eur(d.lo):`${eur(d.lo)} à ${eur(d.hi)}`}</strong></div><div>Sinon <strong>${eur(-d.stake)}</strong></div>`;
  const over=d.stake>left,g=over?'stop':d.go?'go':'wait';
  $('sig').className=g;$('sigt').textContent={go:'Joue',wait:'Attends',stop:'Stop'}[g];$('sigw').textContent={go:'La tendance est nette.',wait:'Pas de tendance nette '+{num:'sur les numéros',coul:'sur les couleurs',douz:'sur les douzaines',col:'sur les colonnes',jb:'pour James Bond',t32:'pour le 3/2'}[s.strat]+'.',stop:left<=0?'Ton budget de jeu est épuisé.':'Cette mise dépasse ce qu\'il te reste.'}[g];
