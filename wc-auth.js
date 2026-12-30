@@ -169,14 +169,25 @@ async function wcAppel(fonction, corps){
   return data.erreur ? { ...data, message: WC_REFUS[data.erreur] || 'Un problème est survenu. Réessaie.' } : data;
 }
 
-// Partenaire du lien wheelcaller.com/?ref=nom, gardé le temps de la visite.
+// Partenaire du lien wheelcaller.com/?ref=nom : le dernier lien cliqué compte, pendant WC_REF_JOURS.
+// Avant la mise en ligne : vérifier si l'accord du visiteur est nécessaire (cookies).
+const WC_REF_JOURS = 30;
+function wcRef(){
+  try {
+    const r = JSON.parse(localStorage.getItem('wc_ref'));
+    if(r && r.fin > Date.now()) return r.nom;
+    localStorage.removeItem('wc_ref');
+  } catch(e) { localStorage.removeItem('wc_ref'); }
+  return '';
+}
 {
   const ref = (new URLSearchParams(location.search).get('ref') || '').toLowerCase();
-  if(/^[a-z0-9-]{1,60}$/.test(ref)) sessionStorage.setItem('wc_ref', ref);
+  if(/^[a-z0-9-]{1,60}$/.test(ref)) 
+    localStorage.setItem('wc_ref', JSON.stringify({ nom: ref, fin: Date.now() + WC_REF_JOURS * 864e5 }));
 }
 
 // { email, password, majeur, pack, code } -> {url} page de carte Stripe | {confirmer:true} carte déjà donnée, email renvoyé
-const wcInscription = d => wcAppel('inscription', { ref: sessionStorage.getItem('wc_ref') || '', ...d, action:'creer' });
+const wcInscription = d => wcAppel('inscription', { ref: wcRef(), ...d, action:'creer' });
 const wcCodePromo = code => wcAppel('inscription', { action:'code', code });              // -> {code, reduction, mois}
 const wcChangerEmail = (email, password, nouvel_email) => wcAppel('inscription', { action:'changer_email', email, password, nouvel_email });
 async function wcRenvoyerEmail(email){

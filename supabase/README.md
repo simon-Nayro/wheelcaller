@@ -34,12 +34,14 @@ Admin (`is_admin` obligatoire) :
 - `promo_codes` : `code`, `discount` (1 à 90 %), `mois` (1 ou 3), `limit_uses`, `uses`, `active`, `partenaire_id`.
   Un code sans `mois` ne marche pas : c'est le cas des anciens.
 - `partenaires` : `nom`, `slug`, `type` (`part` ou `fixe`), `paliers` (`[{"des":1,"taux":20},…]`), `duree_mois`, `montant`, `actif`.
-  `sb.rpc('admin_partenaires', {p_mois})` y ajoute `inscrits`, `amenes` (ont payé au moins un mois), `abonnes`, `taux`, `a_payer`.
+  `sb.rpc('admin_partenaires', {p_mois})` y ajoute `inscrits`, `amenes` (ont payé au moins un mois), `abonnes`, `taux`, `a_payer`, `versement`.
+  Un changement de taux vaut pour les paiements suivants, jamais pour les passés. Noter un mois payé :
+  `sb.from('partenaires_versements').upsert({partenaire_id, mois: '2026-12-01', montant})` (`verse_le` : aujourd'hui par défaut).
   Lien d'un partenaire : `https://wheelcaller.com/?ref=slug`.
 
 ## Mise en service (dans cet ordre, avec l'accord de Simon à chaque étape)
 
-1. **Base** : `20261230105949_comptes_securises` est installée. Installer `20261230130000_abonnements`.
+1. **Base** : `20261230105949_comptes_securises` et `20261230111229_abonnements` sont installées. Installer `20261230140000_versements_partenaires`.
 2. **Stripe, d'abord en mode test** : clé restreinte en écriture sur Checkout Sessions, Customers, Subscriptions, Prices,
    Products, Coupons, Billing Portal, et en lecture sur Invoices, Invoice Payments et PaymentMethods. Les prix et réductions se créent seuls.
    Enregistrer une fois les réglages du « Customer portal ». Laisser éteint l'email de fin d'essai de Stripe (le nôtre le remplace).
