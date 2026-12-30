@@ -54,12 +54,13 @@ Admin (`is_admin` obligatoire) :
 
 ## Mise en service (dans cet ordre, avec l'accord de Simon à chaque étape)
 
-1. **Base** : `20261230105949_comptes_securises` et `20261230111229_abonnements` sont installées. Installer `20261230140000_versements_partenaires` et `20261230150000_relances`.
+1. **Base** : les quatre migrations sont installées (30/12/2026).
 2. **Stripe, d'abord en mode test** : clé restreinte en écriture sur Checkout Sessions, Customers, Subscriptions, Prices,
    Products, Coupons, Billing Portal, et en lecture sur Invoices, Invoice Payments et PaymentMethods. Les prix et réductions se créent seuls.
    Enregistrer une fois les réglages du « Customer portal ». Laisser éteint l'email de fin d'essai de Stripe (le nôtre le remplace).
    Couper les anciens liens de paiement.
-3. **Fonctions** : déployer `inscription`, `abonnement`, `stripe-webhook`, `rappels` avec les secrets `STRIPE_SECRET_KEY`,
+3. **Fonctions** : installées le 30/12/2026 en mode test. Chacune importe le code du dépôt, figé sur un commit : pour mettre à jour, redéployer avec le nouveau commit.
+   Secrets à prévoir : `STRIPE_SECRET_KEY`,
    `STRIPE_WEBHOOK_SECRET`, `BREVO_API_KEY`, `EMAIL_EXPEDITEUR`, `RAPPELS_SECRET`, et `SITES` pour une adresse de test.
    `read-wheel` seulement si la lecture de l'écran en a besoin.
 4. **Webhook Stripe** vers `/functions/v1/stripe-webhook` : `checkout.session.completed`, `customer.subscription.created`,
