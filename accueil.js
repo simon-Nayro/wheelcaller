@@ -24,7 +24,7 @@ function montants(){const p=document.querySelector('[name=pl]:checked').value,t=
  $('d1').parentNode.hidden=!red;$('d1').textContent=`Le ${fr(d)}, premier mois à prix réduit`;$('m1').textContent=eur(red||t.prix);
  $('d2').textContent=`À partir du ${fr(red?m:d)}`;
  const c=I.promo;$('m2').textContent=c?`${eur(Math.round(t.prix*(100-c.reduction)/100))} pendant ${c.mois} mois, puis ${eur(t.prix)} par mois`:eur(t.prix)+' par mois';
- $('d3').textContent=fr(d);return p}
+ $('d3').textContent=fr(d);$('ps').textContent=`0 € aujourd'hui, puis ${eur(red||t.prix)} le ${fr(d)}`;return p}
 document.querySelectorAll('[name=pl]').forEach(x=>x.onchange=montants);
 
 const inscrire=()=>{Object.assign(I,{mode:'neuf',jours:7,reduit:true,jeton:''});$('e1').textContent='';pas('compte')};
@@ -46,7 +46,8 @@ $('maj').onchange=()=>$('e1').textContent='';
 $('pc').onclick=()=>{const o=$('fc').hidden;$('fc').hidden=!o;$('pc').setAttribute('aria-expanded',o);if(o)$('co').focus()};
 form('fc','cm',async()=>{const c=$('co').value.trim();I.promo=null;montants();if(!c)return'Entre ton code.';const r=await wcCodePromo(c);if(r.erreur)return r.message;I.promo=r;montants();return`Code accepté : ${r.reduction} % de réduction pendant ${r.mois} mois, après ton premier mois.`});
 
-$('pay').onclick=()=>envoi($('pay'),'e2',async()=>{const pack=montants(),code=I.promo?.code||'';let r;
+$('cgv').onchange=()=>$('e2').textContent='';
+$('pay').onclick=()=>envoi($('pay'),'e2',async()=>{if(!$('cgv').checked)return'Coche la case « J\'accepte les conditions générales » pour continuer.';const pack=montants(),code=I.promo?.code||'';let r;
  if(I.mode==='connecte')r=await wcAbonnement('demarrer',{pack,code,jeton:I.jeton});
  else if(I.mode==='reprise'){const password=$('mp2').value;if(password.length<8)return COURT;r=await wcReprendre({jeton:I.jeton,password,pack,code})}
  else r=await wcInscription({email:I.email,password:I.password,majeur:true,pack,code});
