@@ -11,10 +11,13 @@ alter table public.profiles
 create function public.stats_accord(p_oui boolean, p_texte text default null) returns boolean
 language plpgsql security definer set search_path = '' as $$
 begin
-  if auth.uid() is null then return false; end if;
+  p_texte := left(nullif(trim(p_texte), ''), 40);
+  -- Un accord sans la version du texte accepté ne prouve rien.
+  if auth.uid() is null or (p_oui and p_texte is null) then return false; end if;
+  -- Un nouveau texte est un nouvel accord : la date repart d'aujourd'hui.
   update public.profiles set
-    stats_accord_le = case when p_oui then coalesce(stats_accord_le, now()) end,
-    stats_accord_texte = case when p_oui then left(p_texte, 40) end
+    stats_accord_le = case when p_oui then case when stats_accord_texte = p_texte then coalesce(stats_accord_le, now()) else now() end end,
+    stats_accord_texte = case when p_oui then p_texte end
   where id = auth.uid();
   return found and coalesce(p_oui, false);
 end $$;
@@ -45,6 +48,15 @@ create index tirages_partie_idx on private.tirages (partie) where not table_sure
 alter table private.tirages enable row level security;
 revoke all on private.tirages from public, anon, authenticated;
 
+-- Nombre d'envois d'un joueur dans l'heure, arrondi à l'heure : rien qui permette de le rapprocher d'un tirage.
+create table private.tirages_debit (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  heure   timestamptz not null,
+  n       int not null
+);
+alter table private.tirages_debit enable row level security;
+revoke all on private.tirages_debit from public, anon, authenticated;
+
 create function private.multis_valides(m jsonb) returns boolean
 language plpgsql immutable set search_path = '' as $$
 declare x jsonb;
@@ -63,13 +75,16 @@ end $$;
 create function public.tirages_lus(p_partie uuid, p_service uuid, p_table text, p_table_sure boolean, p_essai boolean, p_tirages jsonb) returns int
 language plpgsql security definer set search_path = '' as $$
 declare
-  t jsonb; s smallint[]; m jsonb; v_n int; v_c text; v_serie int; v_avant int; v_le timestamptz; ok int := 0;
+  t jsonb; s smallint[]; m jsonb; v_n int; v_c text; v_serie int; v_avant int; v_le timestamptz; v_appels int; ok int := 0;
 begin
   if not exists (select 1 from public.profiles p where p.id = auth.uid() and p.stats_accord_le is not null and private.a_acces(p)) then return -1; end if;
   p_essai := coalesce(p_essai, true);
   if p_partie is null or p_service is null or p_table is null or p_table not in ('speed','lightning','xxxtreme','immersive','gold','prive')
     or jsonb_typeof(p_tirages) is distinct from 'array' or jsonb_array_length(p_tirages) not between 1 and 12 then return 0; end if;
-  if not public.tentative('tirages:' || auth.uid(), 300) then return 0; end if;
+  insert into private.tirages_debit as d (user_id, heure, n) values (auth.uid(), date_trunc('hour', now()), 1)
+  on conflict (user_id) do update set n = case when d.heure = excluded.heure then d.n + 1 else 1 end, heure = excluded.heure
+  returning n into v_appels;
+  if v_appels > 300 then return 0; end if;
 
   -- Table reconnue après coup : les tirages précédents de la même partie sont les siens.
   if p_table_sure then
