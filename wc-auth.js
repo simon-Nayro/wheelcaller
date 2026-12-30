@@ -109,7 +109,7 @@ function wcRef(){
     localStorage.setItem('wc_ref', JSON.stringify({ nom: ref, fin: Date.now() + WC_REF_JOURS * 864e5 }));
 }
 
-// Étape 1, dès l'email : { email, password, majeur, relance } -> {ok:true}. relance : case facultative, jamais cochée d'avance.
+// Étape 1, dès l'email : { email, password, majeur, relance } -> {ok:true}. Ne pas envoyer relance : voir supabase/README.md.
 const wcCommencer = d => wcAppel('inscription', { ref: wcRef(), ...d, action:'commencer' });
 // Lien d'un email de relance : index.html#reprise=JETON ou #stop-relances=JETON.
 const wcJeton = nom => (location.hash.match(new RegExp('^#'+nom+'=([0-9a-f]{64})$')) || [])[1] || '';

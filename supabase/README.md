@@ -28,8 +28,9 @@ commencée fait payer un nouveau mois tout de suite : le dire avant de confirmer
 Retour de la page de carte : `index.html?inscription=ok` ou `?inscription=annulee`.
 
 Inscription : étape 1 `wcCommencer({email, password, majeur, relance})`, étape 2 `wcInscription({email, password, majeur, pack, code})`.
-`relance` est une case **facultative et non cochée** : « Envoyez-moi un rappel si je ne termine pas mon inscription ».
-Sans elle, aucune relance ne part (règle CNIL : créer un compte ne vaut pas accord).
+Rien à afficher pour la relance (décision de Simon, 30/12/2026) : ne pas envoyer `relance`. Le n° 1, purement pratique, part tout seul, une fois.
+Les n° 2 et 3 (prix, mois offert) ne partent qu'avec `relance: true`, donc avec un accord clair du joueur (CNIL). Rien ne le demande aujourd'hui : ils ne partent pas.
+La politique de confidentialité doit annoncer cet email.
 
 Lien de relance, sur `index.html` :
 - `wcJeton('reprise')` non vide : `wcReprise(jeton)` donne `email`, `pack`, `essai_jours`, `offre_fin` (minuit, heure de Paris ; vide sans offre ou une fois l'offre finie : l'essai repasse alors à 7 jours), `prix_reduit` (`false` avec le mois offert : premier paiement au prix normal, et pas de code promo) ; afficher directement l'étape 2 avec la durée
@@ -38,7 +39,7 @@ Lien de relance, sur `index.html` :
 - `wcJeton('stop-relances')` non vide : un bouton « Ne plus recevoir ces emails », puis `wcStopRelances(jeton)`.
 
 Admin (`is_admin` obligatoire) :
-- `relances` : les trois emails (`numero`, `apres_jours`, `essai_jours`, `actif`). Tous éteints au départ. Couper le mois offert :
+- `relances` : les trois emails (`numero`, `apres_jours`, `essai_jours`, `actif`). Tous éteints au départ ; `sans_accord` : seulement le n° 1. Couper le mois offert :
   `actif = false` sur le n° 3, ou `essai_jours = 7`. L'offre part entre 9 h et 12 h et finit à minuit, contrôlé par la base.
 - `sb.rpc('admin_list_users')` : joueurs, avec les champs ci-dessus et `partenaire`. Paiements d'un joueur :
   `sb.from('paiements').select('*').eq('user_id', id)` (`montant`, `rembourse`, `statut` = `paye` ou `refuse`, `le`, `facture`).
@@ -68,7 +69,7 @@ Admin (`is_admin` obligatoire) :
    `https://wheelcaller.com`, Redirect URLs `/app.html**` et `/index.html**` pour chaque domaine, envoi par Brevo (SMTP),
    email « Confirm signup » = `templates/confirmation.html` (objet dans `config.toml`).
 6. **Rappels et relances** : `manuel/3_rappels.sql`. Les relances restent éteintes jusqu'à l'accord de Simon sur les textes
-   (`update public.relances set actif = true`). Vérifier avant qu'une désinscription faite par le bouton de Brevo ne bloque pas
+   (`update public.relances set actif = true where numero = 1`). Vérifier avant qu'une désinscription faite par le bouton de Brevo ne bloque pas
    l'email de confirmation ni le rappel avant paiement. À décider : combien de temps garder un compte jamais terminé.
 7. **Essai complet en mode test** (horloges de test Stripe) : inscription, premier mois à prix réduit, code promo, changement
    de formule, pause et reprise, paiement refusé, annulation, remboursement. Puis passer aux clés réelles.

@@ -48,10 +48,12 @@ export function relance(r: Obj, jeton: string) {
     }
     : r.numero === 1
     ? {
-      objet: "Termine ton inscription sur WheelCaller", bouton: "Terminer mon inscription", pied: "",
+      // Part sans accord préalable : purement pratique, ni prix, ni offre, ni argument de vente. Ne pas en ajouter.
+      objet: "Ton inscription WheelCaller n'est pas terminée", bouton: "Terminer mon inscription", pied: "",
       textes: [
-        "Tu as commencé ton inscription sur WheelCaller. Il te reste une étape : ta formule et ta carte.",
-        `Tu paies 0 € aujourd'hui, les ${r.essai_jours} premiers jours sont gratuits. ${suite} Si tu annules avant la fin de l'essai, tu ne paies rien.`,
+        "Une inscription a été commencée sur WheelCaller avec cette adresse email, et elle n'est pas terminée.",
+        "Si c'est bien toi, ce bouton te ramène là où tu t'es arrêté.",
+        "Si ce n'est pas toi, ne fais rien.",
       ],
     }
     : {
@@ -65,7 +67,7 @@ export function relance(r: Obj, jeton: string) {
     subject: m.objet,
     htmlContent: page(m.textes, m.bouton, `${SITES[0]}/index.html#reprise=${jeton}`, `
     <p style="font-size:12px;line-height:1.6;color:#b9b29c;margin:28px 0 0">${h(m.pied)}18+. Jouer comporte des risques.<br>
-    Tu reçois cet email parce que tu as accepté qu'on te rappelle de terminer ton inscription. <a href="${SITES[0]}/index.html#stop-relances=${jeton}" style="color:#b9b29c">Ne plus recevoir ces emails</a></p>`),
+    ${r.numero === 1 ? "Tu reçois cet email parce qu'une inscription a été commencée avec cette adresse." : "Tu reçois cet email parce que tu as accepté qu'on te rappelle de terminer ton inscription."} <a href="${SITES[0]}/index.html#stop-relances=${jeton}" style="color:#b9b29c">Ne plus recevoir ces emails</a></p>`),
   };
 }
 
