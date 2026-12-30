@@ -21,11 +21,15 @@ Dans `wc-auth.js` : `wcInscription`, `wcCodePromo`, `wcChangerEmail`, `wcRenvoye
 | `annule`, `acces_fin` | annulé, et date de fermeture |
 | `pause_debut`, `pause_fin` | dates de la pause |
 | `code_promo`, `carte_fin`, `is_admin`, `email` | |
+| `langue` | `fr` ou `en` : langue des emails, de la page de carte et des factures |
 
 `wcAbonnement(action, {…})` : `demarrer` {pack, code} et `carte` renvoient `{url}` ; `changer` {pack}, `annuler`,
 `reprendre`, `pause`, `arreter_pause` renvoient `{ok}` (relire ensuite `wcCompte()`). `arreter_pause` pendant une pause
 commencée fait payer un nouveau mois tout de suite : le dire avant de confirmer.
 Retour de la page de carte : `index.html?inscription=ok` ou `?inscription=annulee`.
+
+Langue : ajouter `langue` (`fr` ou `en`) à n'importe quel appel de `inscription` ou `abonnement` ; elle est gardée sur le compte. Absente : rien ne change
+(français au départ). Changement de langue par un joueur connecté : `wcAbonnement('langue', {langue})`. `wcReprise` renvoie aussi `langue`.
 
 Inscription : étape 1 `wcCommencer({email, password, majeur, relance})`, étape 2 `wcInscription({email, password, majeur, pack, code})`.
 Rien à afficher pour la relance (décision de Simon, 30/12/2026) : ne pas envoyer `relance`. Le n° 1, purement pratique, part tout seul, une fois.
@@ -54,12 +58,13 @@ Admin (`is_admin` obligatoire) :
 
 ## Mise en service (dans cet ordre, avec l'accord de Simon à chaque étape)
 
-1. **Base** : `20261230105949_comptes_securises` et `20261230111229_abonnements` sont installées. Installer `20261230140000_versements_partenaires` et `20261230150000_relances`.
+1. **Base** : les quatre migrations sont installées (30/12/2026).
 2. **Stripe, d'abord en mode test** : clé restreinte en écriture sur Checkout Sessions, Customers, Subscriptions, Prices,
    Products, Coupons, Billing Portal, et en lecture sur Invoices, Invoice Payments et PaymentMethods. Les prix et réductions se créent seuls.
    Enregistrer une fois les réglages du « Customer portal ». Laisser éteint l'email de fin d'essai de Stripe (le nôtre le remplace).
    Couper les anciens liens de paiement.
-3. **Fonctions** : déployer `inscription`, `abonnement`, `stripe-webhook`, `rappels` avec les secrets `STRIPE_SECRET_KEY`,
+3. **Fonctions** : installées le 30/12/2026 en mode test. Chacune importe le code du dépôt, figé sur un commit : pour mettre à jour, redéployer avec le nouveau commit.
+   Secrets à prévoir : `STRIPE_SECRET_KEY`,
    `STRIPE_WEBHOOK_SECRET`, `BREVO_API_KEY`, `EMAIL_EXPEDITEUR`, `RAPPELS_SECRET`, et `SITES` pour une adresse de test.
    `read-wheel` seulement si la lecture de l'écran en a besoin.
 4. **Webhook Stripe** vers `/functions/v1/stripe-webhook` : `checkout.session.completed`, `customer.subscription.created`,
@@ -67,11 +72,11 @@ Admin (`is_admin` obligatoire) :
    `charge.refunded`, `customer.updated`.
 5. **Supabase > Authentication** : « Confirm email » activé, mot de passe de 8 caractères minimum, Site URL
    `https://wheelcaller.com`, Redirect URLs `/app.html**` et `/index.html**` pour chaque domaine, envoi par Brevo (SMTP),
-   email « Confirm signup » = `templates/confirmation.html` (objet dans `config.toml`).
+   emails « Confirm signup », « Reset password » et « Change email address » = `templates/` (objets dans `config.toml`), en français et en anglais.
 6. **Rappels et relances** : `manuel/3_rappels.sql`. Les relances restent éteintes jusqu'à l'accord de Simon sur les textes
    (`update public.relances set actif = true where numero = 1`). Vérifier avant qu'une désinscription faite par le bouton de Brevo ne bloque pas
    l'email de confirmation ni le rappel avant paiement. À décider : combien de temps garder un compte jamais terminé.
 7. **Essai complet en mode test** (horloges de test Stripe) : inscription, premier mois à prix réduit, code promo, changement
-   de formule, pause et reprise, paiement refusé, annulation, remboursement. Puis passer aux clés réelles.
+   de formule, pause et reprise, paiement refusé, annulation, remboursement. Puis passer aux clés réelles. Une clé réelle est refusée tant que le secret `STRIPE_REEL` ne vaut pas `oui`.
 8. **Site** : fusionner (Vercel met en ligne tout seul). Créer le compte de Simon, puis `manuel/1_nommer_admin.sql`.
 9. Tout vérifier, puis seulement `manuel/2_nettoyage_definitif.sql` (irréversible).
