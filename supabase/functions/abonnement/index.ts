@@ -1,8 +1,9 @@
 // « Mon abonnement » : démarrer, changer de formule, annuler, pause d'un mois, carte.
 import {
-  abonnementStripe, couponPremierMois, ErreurStripe, langueDe, lienRelance, lire, noteLangue, type Obj, paiement, prix, profil, Refus, SB,
+  abonnementStripe, couponPremierMois, ErreurStripe, langueDe, lienRelance, lire, noteCgv, noteLangue, type Obj, paiement, prix, profil, Refus, rpc, SB,
   service, site, stripe, synchronise, tarif, VIVANT,
 } from "../_shared/commun.ts";
+import { finisRenonciation } from "../_shared/renonciation.ts";
 
 // Même jour le mois suivant, en suivant le jour d'origine (31 janvier, 28 février, 31 mars).
 export function moisSuivant(s: number, ancre: number) {
@@ -26,8 +27,24 @@ export const handler = service(async (req, c: Obj) => {
   await noteLangue(p, c.langue);
   if (c.action === "langue") return { ok: true }; // le joueur a changé la langue du site
   if (c.action === "demarrer") {
+    await noteCgv(p, c.cgv_texte);
     const lien = await lienRelance(c.jeton);
     return { url: await paiement(p, c.pack, c.code, site(req), lien?.user === p.id ? lien?.essai_jours : undefined) };
+  }
+  // Avant le contrôle suivant : le droit de renoncer reste ouvert même si l'abonnement est déjà annulé.
+  if (c.action === "renoncer") {
+    const r = await rpc("renonciation_demande", { p_user: p.id, p_nom: String(c.nom ?? "") });
+    if (!r) throw new Refus("renonciation_impossible");
+    if (r.abonnement) {
+      try {
+        await finisRenonciation(r);
+      } catch (e) {
+        console.error("renonciation", r.abonnement, e);
+        // Déjà arrêté : la demande est gardée, « rappels » finit le remboursement et l'accusé.
+        if ((await profil(`id=eq.${p.id}`))?.statut !== "parti") throw e;
+      }
+    }
+    return { ok: true };
   }
   if (!VIVANT.includes(p.statut)) throw new Refus("pas_abonne");
 

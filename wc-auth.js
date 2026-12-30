@@ -66,6 +66,7 @@ if(WC_LINK_ERROR) addEventListener('DOMContentLoaded', ()=>{
 // ─── Parcours : compte, puis carte, puis email ───────────────────────
 // Codes renvoyés par les fonctions « inscription » et « abonnement ».
 const WC_REFUS = {
+  renonciation_impossible: "Le délai de 14 jours est passé, ou tu n'as pas de contrat en cours.",
   email_invalide: "Cette adresse email n'est pas valable.",
   mot_de_passe_court: "Le mot de passe doit avoir au moins 8 caractères.",
   majeur: "Tu dois avoir 18 ans ou plus.",

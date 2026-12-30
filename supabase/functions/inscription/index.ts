@@ -1,5 +1,5 @@
 // Inscription : compte, puis formule et carte. L'email de confirmation part après la carte (stripe-webhook).
-import { empreinte, ESSAI_JOURS, lienRelance, noteLangue, type Obj, paiement, profil, Refus, rpc, sb, service, SITES, site, stripe, tarif, VIVANT } from "../_shared/commun.ts";
+import { empreinte, ESSAI_JOURS, lienRelance, noteCgv, noteLangue, type Obj, paiement, profil, Refus, rpc, sb, service, SITES, site, stripe, tarif, VIVANT } from "../_shared/commun.ts";
 
 const EMAIL = /^[^\s@,()"<>]+@[^\s@,()"<>]+\.[^\s@,()"<>]+$/;
 
@@ -22,6 +22,14 @@ async function renvoie(email: string) {
   const r = await sb(`/auth/v1/resend?redirect_to=${encodeURIComponent(SITES[0] + "/app.html")}`, "POST", { type: "signup", email });
   if (r.status === 429) throw new Refus("trop_de_demandes");
   if (!r.ok) throw new Error(`resend ${r.status}`);
+}
+
+// Case « statistiques » cochée à l'inscription : le site envoie la version du texte accepté. Absente : rien ne change.
+async function noteStats(p: Obj, texte: unknown) {
+  const t = typeof texte === "string" ? texte.trim().slice(0, 40) : "";
+  if (!t || (p.stats_accord_le && p.stats_accord_texte === t)) return;
+  const r = await sb(`/rest/v1/profiles?id=eq.${p.id}`, "PATCH", { stats_accord_le: new Date().toISOString(), stats_accord_texte: t });
+  if (!r.ok) throw new Error(`accord stats ${r.status}`);
 }
 
 export const handler = service(async (req, c: Obj) => {
@@ -54,6 +62,7 @@ export const handler = service(async (req, c: Obj) => {
     await rpc("relance_suivi", { p_user: l.user, p_accord: null, p_pack: t.pack });
     const p = (await profil(`id=eq.${l.user}`))!;
     await noteLangue(p, c.langue);
+    await noteCgv(p, c.cgv_texte);
     return { url: await paiement(p, t.pack, c.code, site(req), l.essai_jours) };
   }
 
@@ -91,6 +100,7 @@ export const handler = service(async (req, c: Obj) => {
   const p = await profil(`email=eq.${encodeURIComponent(email)}`);
   if (!p) throw new Error("profil absent");
   await noteLangue(p, c.langue);
+  await noteStats(p, c.stats_texte);
   if (VIVANT.includes(p.statut)) {
     await renvoie(email);
     return { confirmer: true };
@@ -98,6 +108,7 @@ export const handler = service(async (req, c: Obj) => {
   // « commencer » : première étape, sans formule. « relance » : vrai seulement si le joueur a clairement accepté les relances n° 2 et 3.
   const t = c.action === "commencer" ? null : await tarif(c.pack);
   await rpc("relance_suivi", { p_user: p.id, p_accord: typeof c.relance === "boolean" ? c.relance : null, p_pack: t?.pack ?? null });
+  if (t) await noteCgv(p, c.cgv_texte);
   return t ? { url: await paiement(p, t.pack, c.code, site(req)) } : { ok: true };
 });
 
