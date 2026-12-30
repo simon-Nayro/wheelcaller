@@ -67,12 +67,12 @@ Admin (`is_admin` obligatoire) :
 
 1. **Base** : les quatre migrations sont installées (30/12/2026).
 2. **Stripe, d'abord en mode test** : clé restreinte en écriture sur Checkout Sessions, Customers, Subscriptions, Prices,
-   Products, Coupons, Billing Portal, et en lecture sur Invoices, Invoice Payments et PaymentMethods. Les prix et réductions se créent seuls.
+   Products, Coupons, Billing Portal, Invoices, Charges et Refunds (renonciation), et en lecture sur Invoice Payments et PaymentMethods. Les prix et réductions se créent seuls.
    Enregistrer une fois les réglages du « Customer portal ». Laisser éteint l'email de fin d'essai de Stripe (le nôtre le remplace).
    Couper les anciens liens de paiement.
 3. **Fonctions** : installées le 30/12/2026 en mode test. Chacune importe le code du dépôt, figé sur un commit : pour mettre à jour, redéployer avec le nouveau commit.
    Secrets à prévoir : `STRIPE_SECRET_KEY`,
-   `STRIPE_WEBHOOK_SECRET`, `BREVO_API_KEY`, `EMAIL_EXPEDITEUR`, `RAPPELS_SECRET`, et `SITES` pour une adresse de test.
+   `STRIPE_WEBHOOK_SECRET`, `BREVO_API_KEY` (droit « Transactional email » seulement), et `SITES` pour une adresse de test.
    `read-wheel` seulement si la lecture de l'écran en a besoin.
 4. **Webhook Stripe** vers `/functions/v1/stripe-webhook` : `checkout.session.completed`, `customer.subscription.created`,
    `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`,
@@ -80,7 +80,7 @@ Admin (`is_admin` obligatoire) :
 5. **Supabase > Authentication** : « Confirm email » activé, mot de passe de 8 caractères minimum, Site URL
    `https://wheelcaller.com`, Redirect URLs `/app.html**` et `/index.html**` pour chaque domaine, envoi par Brevo (SMTP),
    emails « Confirm signup », « Reset password » et « Change email address » = `templates/` (objets dans `config.toml`), en français et en anglais.
-6. **Rappels et relances** : `manuel/3_rappels.sql`. Les relances restent éteintes jusqu'à l'accord de Simon sur les textes
+6. **Rappels et relances** : migration `rappels_horaires` (tâche toutes les heures, clé gardée dans le coffre de la base). Les relances restent éteintes jusqu'à l'accord de Simon sur les textes
    (`update public.relances set actif = true where numero = 1`). Vérifier avant qu'une désinscription faite par le bouton de Brevo ne bloque pas
    l'email de confirmation ni le rappel avant paiement. À décider : combien de temps garder un compte jamais terminé.
 7. **Essai complet en mode test** (horloges de test Stripe) : inscription, premier mois à prix réduit, code promo, changement
