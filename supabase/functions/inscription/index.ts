@@ -24,6 +24,14 @@ async function renvoie(email: string) {
   if (!r.ok) throw new Error(`resend ${r.status}`);
 }
 
+// Case « statistiques » cochée à l'inscription : le site envoie la version du texte accepté. Absente : rien ne change.
+async function noteStats(p: Obj, texte: unknown) {
+  const t = typeof texte === "string" ? texte.trim().slice(0, 40) : "";
+  if (!t || (p.stats_accord_le && p.stats_accord_texte === t)) return;
+  const r = await sb(`/rest/v1/profiles?id=eq.${p.id}`, "PATCH", { stats_accord_le: new Date().toISOString(), stats_accord_texte: t });
+  if (!r.ok) throw new Error(`accord stats ${r.status}`);
+}
+
 export const handler = service(async (req, c: Obj) => {
   await limite(req);
   if (c.action === "code") {
@@ -91,6 +99,7 @@ export const handler = service(async (req, c: Obj) => {
   const p = await profil(`email=eq.${encodeURIComponent(email)}`);
   if (!p) throw new Error("profil absent");
   await noteLangue(p, c.langue);
+  await noteStats(p, c.stats_texte);
   if (VIVANT.includes(p.statut)) {
     await renvoie(email);
     return { confirmer: true };

@@ -32,6 +32,7 @@ Langue : ajouter `langue` (`fr` ou `en`) à n'importe quel appel de `inscription
 (français au départ). Changement de langue par un joueur connecté : `wcAbonnement('langue', {langue})`. `wcReprise` renvoie aussi `langue`.
 
 Inscription : étape 1 `wcCommencer({email, password, majeur, relance})`, étape 2 `wcInscription({email, password, majeur, pack, code})`.
+Case « statistiques anonymes » cochée : ajouter `stats_texte` (version du texte accepté) à l'un des deux ; sinon, ne pas l'envoyer.
 Rien à afficher pour la relance (décision de Simon, 30/12/2026) : ne pas envoyer `relance`. Le n° 1, purement pratique, part tout seul, une fois.
 Les n° 2 et 3 (prix, mois offert) ne partent qu'avec `relance: true`, donc avec un accord clair du joueur (CNIL). Rien ne le demande aujourd'hui : ils ne partent pas.
 La politique de confidentialité doit annoncer cet email.
