@@ -72,6 +72,6 @@ Admin (`is_admin` obligatoire) :
    (`update public.relances set actif = true where numero = 1`). Vérifier avant qu'une désinscription faite par le bouton de Brevo ne bloque pas
    l'email de confirmation ni le rappel avant paiement. À décider : combien de temps garder un compte jamais terminé.
 7. **Essai complet en mode test** (horloges de test Stripe) : inscription, premier mois à prix réduit, code promo, changement
-   de formule, pause et reprise, paiement refusé, annulation, remboursement. Puis passer aux clés réelles.
+   de formule, pause et reprise, paiement refusé, annulation, remboursement. Puis passer aux clés réelles. Une clé réelle est refusée tant que le secret `STRIPE_REEL` ne vaut pas `oui`.
 8. **Site** : fusionner (Vercel met en ligne tout seul). Créer le compte de Simon, puis `manuel/1_nommer_admin.sql`.
 9. Tout vérifier, puis seulement `manuel/2_nettoyage_definitif.sql` (irréversible).

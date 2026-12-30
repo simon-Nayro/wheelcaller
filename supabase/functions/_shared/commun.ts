@@ -92,6 +92,8 @@ export class ErreurStripe extends Error {
 export async function stripe(method: string, chemin: string, p: Record<string, unknown> = {}, unique?: string): Promise<Obj> {
   const q = new URLSearchParams(Object.entries(p).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => [k, String(v)]));
   const get = method === "GET";
+  // Sécurité : une clé réelle est refusée tant que le secret STRIPE_REEL ne vaut pas « oui ».
+  if (/^[sr]k_live_/.test(env("STRIPE_SECRET_KEY")) && env("STRIPE_REEL") !== "oui") throw new Error("clé Stripe réelle refusée en mode test");
   const r = await fetch(`https://api.stripe.com/v1/${chemin}${get && q.size ? "?" + q : ""}`, {
     method,
     headers: {
