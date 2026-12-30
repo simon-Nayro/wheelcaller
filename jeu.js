@@ -161,7 +161,7 @@ document.querySelector('.ex').onclick=e=>{const x=X[e.target.dataset.x];if(!x)re
  s={...NEUF,table:s.table,strat:x===X.stop||s.strat==='num'?s.strat:'num',ses:x.ses,h:[...x.h,...rest],mu:XM,sh:'on',real:s.real||s};
  s.last={n:s.h[0],v:calc(1).net(s.h[0])};draw()};
 $('home').onclick=()=>{s=s.real;draw();document.querySelector('.ex button').focus()};
-$('help').onclick=()=>$('dh').showModal();$('dhx').onclick=()=>$('dh').close();
+$('help').onclick=()=>$('dh').showModal();$('dhx').onclick=()=>$('dh').close();$('dtx').onclick=()=>$('dt').close();
 
 // --- Saisie à la main
 $('pad').innerHTML=seq(0,36).map(n=>`<button class="n ${col(n)}" data-n="${n}">${n}</button>`).join('');
@@ -212,7 +212,7 @@ function ouvrir(c){
   // Des tirages trop vieux ne disent plus rien de la table.
   if(Date.now()-s.vu>9e5){s.h=[];s.mu=[];s.last=null;s.on=0;s.sh='off'}
   nouvelle();
-  const v='wc_aide_'+c.id;if(!localStorage.getItem(v)){localStorage.setItem(v,'1');$('dh').showModal()}}
+  const v='wc_aide_'+c.id;if(WC_CONFIRME_TEL)$('dt').showModal();else if(!localStorage.getItem(v)){localStorage.setItem(v,'1');$('dh').showModal()}}
  for(const k of['strat','cov','prog'])if(!permis(k,s[k]))s[k]=NEUF[k];
  draw()}
 function fermer(){coupe();if(s.real)s=s.real;if(s.sh==='on')s.sh='stop'}

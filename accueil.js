@@ -57,6 +57,7 @@ $('pay').onclick=()=>envoi($('pay'),'e2',async()=>{if(!$('cgv').checked)return t
  if(r.erreur)return r.message;note({email:I.email});
  if(r.confirmer)return confirme(I.email);location.assign(r.url)});
 
+$('conf').onclick=()=>connexion(tr('Ton email est confirmé ? Entre ton mot de passe pour ouvrir ton écran de jeu.'),relit().email||I.email);
 $('renv').onclick=()=>envoi($('renv'),'rm',async()=>{const r=await wcRenvoyerEmail($('ad').textContent);return r.erreur?r.message:tr('C\'est renvoyé. Regarde aussi dans les indésirables.')});
 $('corr').onclick=()=>{$('rm').textContent='';$('f2').hidden=!$('f2').hidden;if(!$('f2').hidden){$('em2').value=$('ad').textContent;$('em2').focus()}};
 form('f2','rm',async()=>{const m=$('em2').value.trim(),a=$('ad').textContent;if(!MAIL.test(m))return tr(KO);if(!$('mp6').value)return tr('Entre ton mot de passe.');if(m===a)return tr('C\'est déjà cette adresse.');
@@ -100,7 +101,8 @@ let nouveau=false;sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY'){no
   if(!r.connecter)return formule();
   if(session){I.mode='connecte';return formule()}
   return connexion(tr('Connecte-toi pour reprendre ton inscription.'),r.email)}
- if(ins&&session)return jeu();
+ // Retour de la carte avec un autre compte encore connecté sur cet ordinateur : on le ferme, ici seulement, puis on fait confirmer l'email.
+ if(ins&&session){if(!email||email.toLowerCase()===(session.user?.email||'').toLowerCase())return jeu();await sb.auth.signOut({scope:'local'})}
  if(ins==='ok')return confirme(email);
  if(ins==='annulee'){inscrire();$('em').value=email;$('maj').checked=true;$('e1').textContent=tr('Ta carte n\'a pas été donnée. Entre ton mot de passe pour reprendre.');return}
  if(session){const a=$('login');a.textContent=tr('Mon écran de jeu');a.onclick=jeu;if(co)jeu();return}

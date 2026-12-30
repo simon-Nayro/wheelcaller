@@ -6,6 +6,8 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 if(typeof tr === 'undefined') window.tr = s => s;
 // Lu avant createClient, qui vide l'adresse.
 const WC_LINK_ERROR = /[#&?]error_code=/.test(location.hash + location.search);
+// Arrivée depuis le lien « Confirme ton email », sur un téléphone ou une tablette.
+const WC_CONFIRME_TEL = /[#&?]type=signup(&|$)/.test(location.hash) && matchMedia('(hover:none) and (pointer:coarse)').matches;
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // Efface ce que l'ancienne version gardait dans le navigateur (mot de passe, clé API).
