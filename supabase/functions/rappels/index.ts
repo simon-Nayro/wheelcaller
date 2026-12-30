@@ -122,8 +122,9 @@ export function relance(r: Obj, jeton: string) {
 }
 
 export async function handler(req: Request): Promise<Response> {
-  const secret = Deno.env.get("RAPPELS_SECRET");
-  if (!secret || req.headers.get("x-rappels") !== secret) return new Response("refusé", { status: 401 });
+  // Clé tirée au sort dans la base et gardée dans son coffre : seule la tâche programmée la connaît.
+  const cle = req.headers.get("x-rappels");
+  if (!cle || await rpc("rappels_cle_ok", { p_cle: cle }) !== true) return new Response("refusé", { status: 401 });
   let envoyes = 0, rates = 0;
   for (const r of await rpc("rappels_a_envoyer")) {
     if (!await envoie(r.email, message(r))) { rates++; continue; }

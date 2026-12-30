@@ -18,7 +18,7 @@ export async function envoie(email: string, m: Obj) {
   const e = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: { "api-key": Deno.env.get("BREVO_API_KEY") ?? "", "Content-Type": "application/json" },
-    body: JSON.stringify({ sender: { name: "WheelCaller", email: Deno.env.get("EMAIL_EXPEDITEUR") }, to: [{ email }], ...m }),
+    body: JSON.stringify({ sender: { name: "WheelCaller", email: "noreply@wheelcaller.com" }, to: [{ email }], ...m }),
   }).catch((x) => ({ ok: false, status: String(x) }));
   if (!e.ok) console.error("email", e.status); // réessayé à l'heure suivante
   return e.ok;

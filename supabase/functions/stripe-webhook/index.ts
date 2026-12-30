@@ -1,5 +1,6 @@
 // Seul endroit qui ouvre ou ferme un accès payant, après vérification de la signature Stripe.
 import { couponPremierMois, couponPromo, euros, jour, langueDe, type Obj, profil, rpc, sb, SITES, stripe, synchronise, tarif } from "../_shared/commun.ts";
+import { envoie, page } from "../_shared/email.ts";
 
 export async function validSignature(body: string, header: string, secret: string, now = Date.now() / 1000) {
   const parts = header.split(",").map((p) => p.trim().split("="));
@@ -15,14 +16,44 @@ export async function validSignature(body: string, header: string, secret: strin
   return false;
 }
 
+// Confirmation d'un abonnement pris par un client dont l'email est déjà validé (retour après un arrêt).
+export function actif(r: Obj) {
+  const l = langueDe(r), prix = euros(r.prix, l), quand = jour(r.le, l), en = l === "en";
+  const cgv = `${SITES[0]}/${en ? "terms" : "conditions"}.html`;
+  const lien = `<br><a href="${cgv}" style="font-size:12px;color:#b9b29c">${en ? "Terms and conditions" : "Conditions générales"}</a>`;
+  return en
+    ? {
+      subject: "Your WheelCaller subscription is active",
+      htmlContent: page([
+        `Your ${r.formule} plan is active from today. ${r.essai ? "Your free trial has started, you pay nothing today." : `You paid ${euros(r.paye, l)}.`}`,
+        `${r.essai ? "First" : "Next"} payment: ${prix} on ${quand}.`,
+        "You can change plan or cancel whenever you want in “My account”.",
+      ], "Open WheelCaller", `${SITES[0]}/app.html?lang=en`, lien),
+    }
+    : {
+      subject: "Ton abonnement WheelCaller est actif",
+      htmlContent: page([
+        `Ta formule ${r.formule} est active depuis aujourd'hui. ${r.essai ? "Ton essai gratuit a commencé, tu ne paies rien aujourd'hui." : `Tu as payé ${euros(r.paye, l)}.`}`,
+        `${r.essai ? "Premier" : "Prochain"} paiement : ${prix} le ${quand}.`,
+        "Tu peux changer de formule ou annuler quand tu veux dans « Mon compte ».",
+      ], "Ouvrir WheelCaller", `${SITES[0]}/app.html?lang=fr`, lien),
+    };
+}
+
 // Email de confirmation et de bienvenue, envoyé seulement une fois la carte enregistrée.
-async function bienvenue(user: string, s: Obj, pack: string) {
+async function bienvenue(user: string, s: Obj, pack: string, paye: number) {
   const r = await sb(`/auth/v1/admin/users/${user}`);
   if (!r.ok) throw new Error(`utilisateur ${r.status}`);
   const u = await r.json();
-  if (u.email_confirmed_at) return;
-  const t = await tarif(pack), l = langueDe(await profil(`id=eq.${user}`));
+  const t = await tarif(pack), p = await profil(`id=eq.${user}`), l = langueDe(p);
   const essai = s.status === "trialing";
+  if (u.email_confirmed_at) {
+    const ok = await envoie(u.email, actif({
+      langue: l, formule: t.nom, essai, paye, prix: p?.prochain_montant ?? t.prix, le: p?.prochain_paiement ?? s.items.data[0].current_period_end * 1000,
+    }));
+    if (!ok) throw new Error("email non parti"); // Stripe renverra l'événement
+    return;
+  }
   const m = await sb(`/auth/v1/admin/users/${user}`, "PUT", {
     user_metadata: {
       wc_formule: t.nom, wc_essai_fin: essai ? jour(s.trial_end * 1000, l) : "",
@@ -71,7 +102,7 @@ async function traite(type: string, o: Obj, avant: Obj) {
         await synchronise(id);
       }
     }
-    await bienvenue(user, s, a.pack);
+    await bienvenue(user, s, a.pack, o.amount_total ?? 0);
   }
 
   if (facture && o.amount_due > 0) {
