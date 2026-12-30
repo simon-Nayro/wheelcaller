@@ -29,7 +29,7 @@ if(PERSO[Q.get('compte')]){ ouvre(Q.get('compte')); history.replaceState(null,''
 const moi=()=>D.comptes.find(c=>c.id===D.session)||null, parEmail=e=>D.comptes.find(c=>c.email===String(e).trim().toLowerCase());
 const acces=c=>c.is_admin||['essai','abonne','offert'].includes(c.statut)||c.statut==='pause'&&Date.now()<Date.parse(c.pause_debut);
 const vue=c=>{ const {mdp,confirme,...r}=c; return {...r,acces:acces(c),niveau:c.is_admin||c.statut==='essai'?'elite':acces(c)?c.pack:null}; };
-const factures=c=>c.statut==='inscrit'||c.statut==='essai'||!c.pack?[]:[{id:'f2',montant:tarif(c.pack).prix,j:-10},{id:'f1',montant:tarif(c.pack).premier_mois,j:-40}].map(f=>({id:f.id+c.id,user_id:c.id,pack:c.pack,montant:f.montant,rembourse:0,statut:'paye',le:iso(f.j),facture:null}));
+const factures=c=>c.pays?c.pays.map((p,i)=>({id:c.id+i,user_id:c.id,pack:c.pack,montant:p[1],rembourse:0,statut:p[2],le:p[0],facture:null})):c.statut==='inscrit'||c.statut==='essai'||!c.pack?[]:[{id:'f2',montant:tarif(c.pack).prix,j:-10},{id:'f1',montant:tarif(c.pack).premier_mois,j:-40}].map(f=>({id:f.id+c.id,user_id:c.id,pack:c.pack,montant:f.montant,rembourse:0,statut:'paye',le:iso(f.j),facture:null}));
 const err=code=>({data:{session:null},error:{code}}), ok=data=>({data,error:null}), non=erreur=>ok({erreur});
 const carte=(c,pack,code,j=7)=>{ const q=new URLSearchParams({u:c.id,pack,j}); if(code)q.set('code',code); return {url:'essai-carte.html?'+q}; };
 
@@ -73,17 +73,38 @@ const F={
     garde(); return {ok:true};
   }
 };
-const TABLES={tarifs:()=>TARIFS,paiements:()=>D.comptes.flatMap(factures),profiles:()=>D.comptes.map(vue),promo_codes:()=>D.codes,partenaires:()=>D.partenaires};
+const TABLES={tarifs:()=>TARIFS,paiements:()=>D.comptes.flatMap(factures),profiles:()=>D.comptes.map(vue),promo_codes:()=>D.codes,partenaires:()=>D.partenaires,partenaires_versements:()=>D.versements||=[]};
 function table(nom){
   let L=TABLES[nom]?.()||[], un=false; const q={
     select:()=>q, order:(k,o)=>{L=[...L].sort((a,b)=>(a[k]>b[k]?1:-1)*(o?.ascending===false?-1:1));return q;}, limit:n=>{L=L.slice(0,n);return q;},
     eq:(k,v)=>{L=L.filter(x=>x[k]===v);if(q.maj){L.forEach(x=>Object.assign(x,q.maj));garde();}return q;},
     insert:x=>{L=[].concat(x).map(y=>({id:'n'+Math.random().toString(36).slice(2,9),created_at:iso(0),uses:0,active:true,actif:true,...y}));TABLES[nom]().push(...L);garde();return q;},
-    update:x=>{q.maj=x;return q;}, maybeSingle:()=>{un=true;return q;}, single:()=>{un=true;return q;},
+    upsert:x=>q.insert(x), update:x=>{q.maj=x;return q;}, maybeSingle:()=>{un=true;return q;}, single:()=>{un=true;return q;},
     then:(a,b)=>Promise.resolve(ok(un?L[0]||null:L)).then(a,b)};
   return q;
 }
-const RPC={mon_compte:()=>moi()&&vue(moi())};
+// Joueurs inventés, pour la page admin : nom, formule, inscrit il y a n jours, situation, code, partenaire.
+const FAUX=[['lucas.martin','pro',1],['ines.b','starter',2,'','','studio-roulette'],['karim.d','elite',3],['sofia.r','pro',4,'','BIENVENUE20'],['paul.g','starter',5,'inscrit'],['nadia.k','pro',6,'','','paul-direct'],['hugo.p','pro',10,'parti'],['julie.v','starter',12],['marc.o','pro',14,'impaye'],['yanis.t','elite',17,'','','studio-roulette'],['clara.m','starter',21],['david.s','pro',25,'','','studio-roulette'],['emma.g','pro',31],['bruno.c','elite',38],['lea.f','starter',42,'pause'],['omar.h','pro',45,'','BIENVENUE20','paul-direct'],['alice.n','starter',49],['victor.j','pro',53],['sarah.l','elite',60,'','','studio-roulette'],['farid.a','pro',70]];
+function seme(){
+  if(D.seme) return; D.seme=1;
+  D.partenaires=[{id:'p1',nom:'Studio Roulette',slug:'studio-roulette',type:'part',paliers:null,montant:null},{id:'p2',nom:'Paul Direct',slug:'paul-direct',type:'part',paliers:[{des:1,taux:30}],montant:null}].map(p=>({duree_mois:12,actif:true,created_at:iso(-70),...p,paliers:p.paliers||PALIERS}));
+  FAUX.forEach(([n,pack,j,s,code,ref])=>{const t=tarif(pack),c=nouveau(n+'@exemple.fr','motdepasse',true,{pack,cree:iso(-j),code_promo:code||null,ref:ref||null,carte_fin:'4242',essai_utilise:true,essai_fin:iso(7-j)});
+    c.pays=[];for(let k=0;7-j+30*k<=0;k++)c.pays.push([iso(7-j+30*k),k?t.prix:t.premier_mois,'paye']);const suite=7-j+30*c.pays.length;
+    c.statut=s||(j<7?'essai':'abonne');Object.assign(c,{prochain_paiement:iso(suite),prochain_montant:c.pays.length?t.prix:t.premier_mois});
+    if(s==='inscrit')Object.assign(c,{...VIDE,ref:c.ref,pays:[]});if(s==='parti')Object.assign(c,{pays:[],prochain_paiement:null,prochain_montant:null,acces_fin:iso(7-j)});
+    if(s==='impaye')c.pays[c.pays.length-1][2]='refuse';if(s==='pause')Object.assign(c,{pause_debut:iso(suite-30),pause_fin:iso(suite)})});
+  garde();
+}
+const PALIERS=[{des:1,taux:20},{des:11,taux:25},{des:26,taux:30},{des:51,taux:35}], mo=d=>{d=new Date(d);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01';}, som=l=>l.reduce((a,b)=>a+b,0);
+const admin=f=>a=>{if(!moi()?.is_admin)throw 0;seme();return f(a||{});}, joueurs=()=>D.comptes.filter(c=>!c.is_admin), paye=c=>factures(c).filter(f=>f.statut==='paye');
+const RPC={mon_compte:()=>moi()&&vue(moi()),
+  admin_list_users:admin(()=>joueurs().map(c=>({...vue(c),created_at:c.cree,email_valide:c.confirme,partenaire:D.partenaires.find(p=>p.slug===c.ref)?.nom||null,legacy:false})).sort((a,b)=>a.created_at<b.created_at?1:-1)),
+  admin_revenus:admin(()=>{const J=joueurs(),P=J.flatMap(paye),n=new Date(),fini=J.filter(c=>c.essai_utilise&&Date.parse(c.essai_fin)<=Date.now()),mm=i=>mo(new Date(n.getFullYear(),n.getMonth()-i,1));return {
+    encaisse_ce_mois:som(P.filter(f=>mo(f.le)===mm(0)).map(f=>f.montant)),prevu_mois_prochain:som(J.filter(c=>c.prochain_paiement&&c.statut!=='impaye'&&mo(c.prochain_paiement)===mm(-1)).map(c=>c.prochain_montant)),
+    essais_finis:fini.length,essais_convertis:fini.filter(c=>paye(c).length).length,formules:TARIFS.map(t=>({...t,abonnes:J.filter(c=>c.statut==='abonne'&&c.pack===t.pack).length})),
+    mois:[0,1,2,3,4,5,6,7,8,9,10,11].map(i=>({mois:mm(i),inscrits:J.filter(c=>c.essai_utilise&&mo(c.cree)===mm(i)).length,encaisse:som(P.filter(f=>mo(f.le)===mm(i)).map(f=>f.montant))}))};}),
+  admin_partenaires:admin(({p_mois})=>{const m=p_mois||mo(Date.now());return D.partenaires.map(p=>{const S=joueurs().filter(c=>c.ref===p.slug),prem=c=>paye(c).map(f=>f.le).sort()[0],am=S.filter(c=>prem(c)&&mo(prem(c))<=m).length,taux=[...p.paliers].reverse().find(x=>x.des<=Math.max(am,1)).taux;
+    return {...p,taux:p.type==='part'?taux:null,inscrits:S.length,abonnes:S.filter(c=>c.statut==='abonne').length,amenes:am,a_payer:p.type==='part'?Math.round(som(S.flatMap(paye).filter(f=>mo(f.le)===m).map(f=>f.montant))*taux/100):S.filter(c=>prem(c)&&mo(prem(c))===m).length*p.montant,versement:(D.versements||[]).find(v=>v.partenaire_id===p.id&&v.mois===m)||null};});})};
 window.WC_ESSAI={donnees:()=>D,garde,moi,vue,factures,tarif,TARIFS,RPC,iso};
 const session=()=>{const c=moi();return c?{user:{id:c.id,email:c.email}}:null;};
 window.supabase={createClient:()=>({
@@ -94,7 +115,7 @@ window.supabase={createClient:()=>({
     updateUser:async x=>{const c=moi();if(!c)return err('session_not_found');if(x.password)c.mdp=x.password;if(x.email&&parEmail(x.email))return err('email_exists');garde();return ok({user:session().user});},
     onAuthStateChange:()=>ok({subscription:{unsubscribe(){}}})
   },
-  from:table, rpc:async(n,a)=>RPC[n]?ok(RPC[n](a)):{data:null,error:{code:'essai',message:n}},
+  from:table, rpc:async(n,a)=>{try{return ok(RPC[n](a));}catch(e){return {data:null,error:{code:'42501',message:n}};}},
   functions:{invoke:async(n,{body})=>{await new Promise(r=>setTimeout(r,250));return F[n]?ok(F[n](body)):non('technique');}}
 })};
 
