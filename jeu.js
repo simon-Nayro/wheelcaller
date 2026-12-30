@@ -44,7 +44,7 @@ function calc(old){
  // Le robot ne propose que des mises simples : la mise totale ne monte jamais à cause d'une tendance.
  const tip=[['douz',zc,`La douzaine ${zt} est sortie ${zc} fois sur 5.`,zc*2+1],['col',kc,`La colonne ${k} est sortie ${kc} fois sur 5.`,kc*2+.9],['coul',cc,`Le ${cn.toLowerCase()} est sorti ${cc} fois sur 5.`,cc*2]].filter(x=>x[1]>=4&&x[0]!==s.strat&&permis('strat',x[0])).sort((a,b)=>b[3]-a[3])[0];
  // Hors Numéros, on mise sur des cases du tapis : quelques jetons, jamais un par numéro.
- const cq=nom(cj),jet={coul:['Un seul jeton',`sur la case ${cq}`,`le ${cq.toLowerCase()} sort`],douz:['Un seul jeton',`sur la case ${['','1st 12','2nd 12','3rd 12'][z]}`,'cette douzaine sort'],col:['Un seul jeton',`sur la case 2 to 1, au bout de la ligne ${k}, ${k+3}, ${k+6}…`,'cette colonne sort'],jb:['3 jetons','sur trois cases du tapis','un de ces numéros sort'],t32:['2 jetons',`sur la case ${cn} et au bout de la ligne ${k}, ${k+3}, ${k+6}…`,'un de ces numéros sort']}[s.strat];
+ const cq=nom(cj),jet={coul:['Un seul jeton',`sur la case ${cq}`,`le ${cq.toLowerCase()} sort`],douz:['Un seul jeton',`sur la case ${['','1st 12','2nd 12','3rd 12'][z]}`,'cette douzaine sort'],col:['Un seul jeton',`sur la case 2 to 1, au bout de la ligne ${k}, ${k+3}, ${k+6}…`,'cette colonne sort'],jb:['20 jetons','sur trois cases du tapis','un de ces numéros sort'],t32:['5 jetons',`: 3 sur la case ${cn}, 2 au bout de la ligne ${k}, ${k+3}, ${k+6}…`,'un de ces numéros sort']}[s.strat];
  // Couleurs, pour qui préfère des numéros : les derniers sortis dans cette couleur, 7 au plus. C'est un constat, ils n'ont pas plus de chances.
  const alt=s.strat==='coul'?[...new Set(h.filter(n=>col(n)===cj))].slice(0,7):[],au=alt.length*u;
  const net=n=>bets.reduce((a,b)=>a+(b.n.includes(n)?b.m*b.p:-b.m),0),cover=[...new Set(bets.flatMap(b=>b.n))].sort((a,b)=>a-b),w=cover.map(net);
@@ -64,7 +64,7 @@ function draw(){
  $('covhint').textContent=fix?'Décidée par la stratégie':'Combien de numéros je joue';
  $('hist').innerHTML=d.h.slice(0,18).map(ball).join('')+vide(18-d.h.length);$('five').innerHTML=d.l5.map(ball).join('')+vide(5-d.l5.length);
  for(const[i,v,l]of[['l',s.max,L],['b',s.base,M]]){const c=$(i+'v');if(c!==document.activeElement)c.value=F(v)+' €';c.parentNode.classList.toggle('gros',v>=1e4);$(i+'m').disabled=v<=l[0];$(i+'p').disabled=v>=l.at(-1)}
- $('lh').textContent=s.max>1000?'Je peux tout perdre':'Pour toute ma partie';$('bh').textContent={num:'Sur chaque numéro',jb:'Multipliée par 20',t32:'Multipliée par 5'}[s.strat]||'À chaque tour';
+ $('lh').textContent=s.max>1000?'Je peux tout perdre':'Pour toute ma partie';$('bh').textContent={num:'Sur chaque numéro',jb:'20 jetons en tout',t32:'5 jetons en tout'}[s.strat]||'Un seul jeton';
  const sc=s.strat==='coul';
  // Couleurs : la plus longue série de l'historique affiché. C'est un constat, pas une prévision.
  let lg=0,lc='';d.h.slice(0,18).reduce((a,n)=>{const c=col(n),k=c!=='Z'&&c===a[0]?a[1]+1:c==='Z'?0:1;if(k>lg){lg=k;lc=c}return[c,k]},['',0]);
@@ -80,7 +80,7 @@ function draw(){
  $('bet').textContent=s.on?'Annuler':'J\'ai misé';
  // Attends ou Stop : pas de mise affichée, pour ne pas contredire le signal.
  const f=g==='wait'&&s.force,no=g!=='go'&&!f;$('force').hidden=g!=='wait';$('force').textContent=f?'Annuler':'Jouer quand même';if(f)$('how').textContent='Le robot conseille d\'attendre. C\'est toi qui décides.';$('nums').hidden=$('res').hidden=$('alt').hidden=no;
- if(no){$('say').textContent=g==='wait'?'Ne mise pas ce tour':'Ne mise plus';$('how').textContent=g==='wait'?'Le robot te dira quand la tendance sera nette.':left<=0?'Ta partie est finie pour aujourd\'hui.':'Baisse ta mise de départ ou arrête-toi là.'}
+ if(no){$('say').textContent=g==='wait'?'Ne mise pas ce tour':'Ne mise plus';$('how').textContent=g==='wait'?'Le robot te dira quand la tendance sera nette.':left<=0?'Ta partie est finie pour aujourd\'hui.':'Baisse ta mise par jeton ou arrête-toi là.'}
  // Une proposition seulement si la stratégie en cours n'a plus de tendance nette, et pas dans les 5 tirages après un choix.
  const tip=g==='wait'&&!f&&!s.real&&!s.hold&&d.tip;$('tip').hidden=!tip;
  if(tip){$('how').textContent='';$('tipw').textContent=tip[2];$('yes').textContent='Passer aux '+S[tip[0]][0].toLowerCase();$('yes').dataset.k=tip[0];$('keep').textContent='Garder '+S[s.strat][0]}

@@ -73,7 +73,7 @@ dialog{background:var(--ink);color:#16241b;border:0;border-radius:14px;padding:2
 <div class="f" data-k="strat"><strong id="l-strat">1. Stratégie</strong><span>Sur quoi je mise</span></div>
 <div class="f" data-k="cov"><strong id="l-cov">2. Couverture de la table</strong><span id="covhint">Combien de numéros je joue</span></div>
 <div class="f" data-k="prog"><strong id="l-prog">3. Progression de mise</strong><span>Comment ma mise évolue</span></div>
-<div class="num"><strong>4. Mise de départ</strong><span id="bh"></span><div class="st"><button id="bm" aria-label="Baisser la mise">−</button><input id="bv" inputmode="numeric" autocomplete="off" aria-label="Mise de départ en euros"><button id="bp" aria-label="Monter la mise">+</button></div></div>
+<div class="num"><strong>4. Mise par jeton</strong><span id="bh"></span><div class="st"><button id="bm" aria-label="Baisser la mise">−</button><input id="bv" inputmode="numeric" autocomplete="off" aria-label="Mise par jeton en euros"><button id="bp" aria-label="Monter la mise">+</button></div></div>
 <div class="num"><strong>5. Mon budget de jeu</strong><span id="lh">Pour toute ma partie</span><div class="st"><button id="lm" aria-label="Baisser le budget">−</button><input id="lv" inputmode="numeric" autocomplete="off" aria-label="Budget de jeu en euros"><button id="lp" aria-label="Monter le budget">+</button></div></div>
 </header>
 <div id="ban" hidden><div><strong>Ceci est un exemple.</strong> Ta partie t'attend, rien n'a changé.</div><button class="b p" id="home">Revenir à ma partie</button></div></div>
@@ -98,9 +98,9 @@ dialog{background:var(--ink);color:#16241b;border:0;border-radius:14px;padding:2
 <h3>Je règle ma partie, en haut</h3>
 <p><strong>Ma table :</strong> celle où je joue.</p>
 <p><strong>1. Stratégie :</strong> sur quoi je mise. Des numéros, une couleur, une douzaine…</p>
-<p><strong>2. Couverture :</strong> combien de numéros je joue. Plus j'en joue, plus je touche souvent, mais plus je perds quand je rate. Je la choisis avec Numéros ; avec les autres, un à trois jetons suffisent.</p>
+<p><strong>2. Couverture :</strong> combien de numéros je joue. Plus j'en joue, plus je touche souvent, mais plus je perds quand je rate. Je la choisis avec Numéros ; avec les autres, une à trois cases suffisent.</p>
 <p><strong>3. Progression :</strong> comment ma mise évolue d'un tour à l'autre.</p>
-<p><strong>4. Mise de départ :</strong> combien je mise au premier tour.</p>
+<p><strong>4. Mise par jeton :</strong> la valeur d'un jeton que je pose. Avec une progression, le robot part de cette valeur.</p>
 <p><strong>5. Mon budget de jeu :</strong> la somme que je prévois pour ma partie. Je peux la perdre en entier. Quand elle est perdue, le robot affiche Stop.</p>
 <p>Au départ, le robot choisit un réglage prudent. Je peux tout modifier.</p>
 <h3>Le robot suit la tendance</h3>
