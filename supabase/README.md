@@ -33,6 +33,12 @@ Langue : ajouter `langue` (`fr` ou `en`) à n'importe quel appel de `inscription
 
 Inscription : étape 1 `wcCommencer({email, password, majeur, relance})`, étape 2 `wcInscription({email, password, majeur, pack, code})`.
 Case « statistiques anonymes » cochée : ajouter `stats_texte` (version du texte accepté) à l'un des deux ; sinon, ne pas l'envoyer.
+Case des conditions cochée : ajouter `cgv_texte` (version des conditions, `2026-12-30`) à `wcInscription`, `wcReprendre` et `wcAbonnement('demarrer')`.
+La base garde chaque accord avec la date du serveur (`private.accords_cgv`). Pas encore obligatoire.
+
+Renonciation (conditions, 2.11) : `mon_compte()` donne `souscrit_le` et `renonciation_fin` (`null` sans contrat ou droit déjà utilisé). Bouton seulement si elle est à venir.
+`wcAbonnement('renoncer', {nom})` -> `{ok:true}` : accès fermé tout de suite, tout est remboursé, accusé par email. Si Stripe ou Brevo est en panne, la demande et sa date
+sont gardées et `rappels` termine à l'heure suivante. Un deuxième clic ne rembourse pas deux fois. Migration `renonciation` : pas installée (accord de Simon d'abord).
 Rien à afficher pour la relance (décision de Simon, 30/12/2026) : ne pas envoyer `relance`. Le n° 1, purement pratique, part tout seul, une fois.
 Les n° 2 et 3 (prix, mois offert) ne partent qu'avec `relance: true`, donc avec un accord clair du joueur (CNIL). Rien ne le demande aujourd'hui : ils ne partent pas.
 La politique de confidentialité doit annoncer cet email.

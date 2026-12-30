@@ -97,6 +97,11 @@ export async function noteLangue(p: Obj, langue: unknown) {
   if (p.stripe_customer_id) await stripe("POST", `customers/${p.stripe_customer_id}`, { "preferred_locales[0]": langue });
 }
 
+// Champ « cgv_texte » : version des conditions acceptées, envoyée seulement si la case est cochée. La date est celle du serveur.
+export async function noteCgv(p: Obj, texte: unknown) {
+  if (typeof texte === "string" && texte) await rpc("accord_cgv", { p_user: p.id, p_texte: texte.slice(0, 20) });
+}
+
 // --- Stripe -------------------------------------------------------------------
 export class ErreurStripe extends Error {
   constructor(public status: number, public code: string, public type: string) {
@@ -231,7 +236,7 @@ export function lire(s: Obj): Obj {
     acces_fin: statut === "parti" ? iso(s.ended_at ?? s.canceled_at) : annule ? iso(s.cancel_at ?? fin) : null,
     pause_debut: pause ? iso(Number(m.wc_pause_debut)) : null, pause_fin: pause ? iso(Number(m.wc_pause_fin)) : null,
     code_promo: m.wc_promo || null, carte_fin: s.default_payment_method?.card?.last4 ?? null,
-    _fin: fin, _attente: attente, _article: it.id,
+    souscrit_le: iso(s.created), _fin: fin, _attente: attente, _article: it.id,
   };
 }
 

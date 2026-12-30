@@ -1,5 +1,5 @@
 // Inscription : compte, puis formule et carte. L'email de confirmation part après la carte (stripe-webhook).
-import { empreinte, ESSAI_JOURS, lienRelance, noteLangue, type Obj, paiement, profil, Refus, rpc, sb, service, SITES, site, stripe, tarif, VIVANT } from "../_shared/commun.ts";
+import { empreinte, ESSAI_JOURS, lienRelance, noteCgv, noteLangue, type Obj, paiement, profil, Refus, rpc, sb, service, SITES, site, stripe, tarif, VIVANT } from "../_shared/commun.ts";
 
 const EMAIL = /^[^\s@,()"<>]+@[^\s@,()"<>]+\.[^\s@,()"<>]+$/;
 
@@ -62,6 +62,7 @@ export const handler = service(async (req, c: Obj) => {
     await rpc("relance_suivi", { p_user: l.user, p_accord: null, p_pack: t.pack });
     const p = (await profil(`id=eq.${l.user}`))!;
     await noteLangue(p, c.langue);
+    await noteCgv(p, c.cgv_texte);
     return { url: await paiement(p, t.pack, c.code, site(req), l.essai_jours) };
   }
 
@@ -107,6 +108,7 @@ export const handler = service(async (req, c: Obj) => {
   // « commencer » : première étape, sans formule. « relance » : vrai seulement si le joueur a clairement accepté les relances n° 2 et 3.
   const t = c.action === "commencer" ? null : await tarif(c.pack);
   await rpc("relance_suivi", { p_user: p.id, p_accord: typeof c.relance === "boolean" ? c.relance : null, p_pack: t?.pack ?? null });
+  if (t) await noteCgv(p, c.cgv_texte);
   return t ? { url: await paiement(p, t.pack, c.code, site(req)) } : { ok: true };
 });
 
