@@ -9,7 +9,7 @@ export function page(textes: string[], bouton = "", lien = "", pied = "") {
     <div style="font-size:20px;letter-spacing:3px;color:#d4a843;margin-bottom:24px">WHEELCALLER</div>
 ${textes.map((t) => `    <p style="font-size:16px;line-height:1.6;margin:0 0 16px">${h(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")}</p>`).join("\n")}
 ${bouton && `    <a href="${h(lien)}" style="display:inline-block;margin-top:8px;background:#d4a843;color:#0d1f15;text-decoration:none;font-weight:bold;padding:14px 28px;border-radius:4px">${h(bouton)}</a>`}
-    <p style="font-size:12px;line-height:1.6;color:#b9b29c;margin:28px 0 0"><a href="mailto:contact@wheelcaller.com" style="color:#b9b29c">contact@wheelcaller.com</a></p>${pied}
+    <p style="font-size:12px;line-height:1.6;color:#b9b29c;margin:28px 0 0"><a href="mailto:admin@wheelcaller.com" style="color:#b9b29c">admin@wheelcaller.com</a></p>${pied}
   </div>
 </div>`;
 }
