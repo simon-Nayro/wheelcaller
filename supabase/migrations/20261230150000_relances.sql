@@ -1,4 +1,5 @@
--- Relances des inscriptions sans carte : trois emails au plus, seulement avec l'accord du joueur.
+-- Relances des inscriptions sans carte. Le n° 1 (pratique, sans offre) part tout seul, une fois.
+-- Les n° 2 et 3 (commerciaux) demandent l'accord du joueur : règle CNIL, relance = prospection.
 -- Rien ne part tant que « actif » est faux dans public.relances.
 begin;
 
@@ -6,9 +7,11 @@ create table public.relances (
   numero      int primary key check (numero between 1 and 3),
   apres_jours int not null check (apres_jours between 1 and 60),   -- depuis le début de l'inscription
   essai_jours int not null default 7 check (essai_jours between 1 and 60),
-  actif       boolean not null default false
+  sans_accord boolean not null default false,
+  actif       boolean not null default false,
+  check (not sans_accord or numero = 1)
 );
-insert into public.relances (numero, apres_jours, essai_jours) values (1, 1, 7), (2, 4, 7), (3, 10, 30);
+insert into public.relances (numero, apres_jours, essai_jours, sans_accord) values (1, 1, 7, true), (2, 4, 7, false), (3, 10, 30, false);
 alter table public.relances enable row level security;
 revoke all on public.relances from anon, authenticated;
 grant select, update on public.relances to authenticated;
@@ -17,7 +20,8 @@ create policy "admin" on public.relances for all to authenticated
 
 create table private.relances_suivi (
   user_id  uuid primary key references public.profiles(id) on delete cascade,
-  accord_le timestamptz,                    -- null : pas d'accord, ou désinscrit
+  accord_le timestamptz,                    -- null : pas d'accord pour les n° 2 et 3
+  arret_le timestamptz,                     -- désinscrit : plus aucun email
   pack     text,                            -- dernière formule choisie
   debut    timestamptz not null default now(),
   vu_le    timestamptz not null default now()
@@ -40,6 +44,7 @@ language sql security definer set search_path = '' as $$
   insert into private.relances_suivi as s (user_id, accord_le, pack)
   values (p_user, case when p_accord then now() end, p_pack)
   on conflict (user_id) do update set vu_le = now(), pack = coalesce(p_pack, s.pack),
+    arret_le = case when p_accord then null else s.arret_le end,
     accord_le = case when p_accord is null then s.accord_le when p_accord then coalesce(s.accord_le, now()) end;
 $$;
 
@@ -56,8 +61,8 @@ language sql stable security definer set search_path = '' as $$
     cross join lateral (select coalesce(max(numero), 0) as dernier, max(le) as le
       from private.relances_envois where user_id = s.user_id) e
     cross join lateral (select * from public.relances
-      where actif and numero > e.dernier order by numero limit 1) r
-    where s.accord_le is not null and p.statut = 'inscrit' and not p.essai_utilise
+      where actif and numero > e.dernier and (sans_accord or s.accord_le is not null) order by numero limit 1) r
+    where s.arret_le is null and p.statut = 'inscrit' and not p.essai_utilise
       and now() >= s.debut + make_interval(days => r.apres_jours)
       and now() < s.debut + interval '30 days'
       and s.vu_le < now() - interval '1 day'
@@ -74,7 +79,8 @@ begin
   insert into private.relances_envois (user_id, numero, empreinte, email, essai_jours, offre_fin)
   select s.user_id, p_numero, p_empreinte, p.email, p_jours, p_offre_fin
   from private.relances_suivi s join public.profiles p on p.id = s.user_id
-  where s.user_id = p_user and s.accord_le is not null and p.email = p_email and p.statut = 'inscrit'
+  join public.relances r on r.numero = p_numero
+  where s.user_id = p_user and s.arret_le is null and (r.sans_accord or s.accord_le is not null) and p.email = p_email and p.statut = 'inscrit'
   on conflict do nothing;
   return found;
 end $$;
@@ -96,7 +102,7 @@ $$;
 
 create function public.relance_stop(p_empreinte text) returns void
 language sql security definer set search_path = '' as $$
-  update private.relances_suivi s set accord_le = null
+  update private.relances_suivi s set accord_le = null, arret_le = now()
   from private.relances_envois e where e.empreinte = p_empreinte and s.user_id = e.user_id;
 $$;
 

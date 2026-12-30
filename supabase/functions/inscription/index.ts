@@ -91,7 +91,7 @@ export const handler = service(async (req, c: Obj) => {
     await renvoie(email);
     return { confirmer: true };
   }
-  // « commencer » : première étape, sans formule. « relance » : case cochée par le joueur, facultative.
+  // « commencer » : première étape, sans formule. « relance » : vrai seulement si le joueur a clairement accepté les relances n° 2 et 3.
   const t = c.action === "commencer" ? null : await tarif(c.pack);
   await rpc("relance_suivi", { p_user: p.id, p_accord: typeof c.relance === "boolean" ? c.relance : null, p_pack: t?.pack ?? null });
   return t ? { url: await paiement(p, t.pack, c.code, site(req)) } : { ok: true };
