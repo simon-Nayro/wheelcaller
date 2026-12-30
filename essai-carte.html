@@ -4,11 +4,11 @@
 </head><body><main><h1>Page de carte (essai)</h1><p id="t"></p><button id="o">Faire comme si j'avais donné ma carte</button><button id="n">Revenir sans donner ma carte</button></main>
 <script src="essai.js"></script><script>
 const E=window.WC_ESSAI,q=new URLSearchParams(location.search);if(!E)location.replace('index.html');
-const c=E.donnees().comptes.find(x=>x.id===q.get('u'));if(!c)location.replace('index.html');
+const c=E.donnees().comptes.find(x=>x.id===q.get('u'));if(!c)location.replace('index.html');const deja=E.donnees().session===c.id;
 const jours=+q.get('j')||7,p=q.get('carte')?null:E.tarif(q.get('pack')),eur=x=>(x/100).toFixed(2).replace('.',',')+' €';
 const premier=p&&(jours>7?p.prix:p.premier_mois);
 t.textContent=p?`Ici s'ouvrira la vraie page de paiement sécurisée. ${c.essai_utilise?eur(p.prix)+" aujourd'hui":'0 € aujourd\'hui, puis '+eur(premier)+' dans '+jours+' jours'}, formule ${p.nom}.`:'Ici s\'ouvrira la vraie page pour changer de carte.';
 o.onclick=()=>{if(!p){if(c.statut==='impaye')Object.assign(c,{statut:'abonne',prochain_paiement:E.iso(30)});c.carte_fin='1881';E.garde();return location.href='app.html'}
-Object.assign(c,{pack:p.pack,carte_fin:'4242',annule:false,acces_fin:null,code_promo:q.get('code')},c.essai_utilise?{statut:'abonne',prochain_paiement:E.iso(30),prochain_montant:p.prix}:{statut:'essai',essai_utilise:true,essai_fin:E.iso(jours),prochain_paiement:E.iso(jours),prochain_montant:premier});Object.assign(c,{souscrit_le:E.iso(0),renonce:null});E.garde();location.href='index.html?inscription=ok'};
-n.onclick=()=>location.href=p?'index.html?inscription=annulee':'app.html';
+Object.assign(c,{pack:p.pack,carte_fin:'4242',annule:false,acces_fin:null,code_promo:q.get('code')},c.essai_utilise?{statut:'abonne',prochain_paiement:E.iso(30),prochain_montant:p.prix}:{statut:'essai',essai_utilise:true,essai_fin:E.iso(jours),prochain_paiement:E.iso(jours),prochain_montant:premier});Object.assign(c,{souscrit_le:E.iso(0),renonce:null});E.garde();location.href=deja?'app.html?abonnement=ok':'index.html?inscription=ok'};
+n.onclick=()=>location.href=p&&!deja?'index.html?inscription=annulee':'app.html';
 </script></body></html>

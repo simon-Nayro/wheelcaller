@@ -112,11 +112,19 @@ async function factures(){$('a4').textContent=tr('Un instant…');
  try{const l=await wcFactures();$('a4').innerHTML=l.length?l.map(f=>`<span class="fa">${tr`${fr(f.le)} : ${eur(f.montant)}`}${f.statut==='refuse'?tr(' (refusé)'):f.rembourse?tr(' (remboursé)'):''}${/^https:\/\//.test(f.facture||'')?`<a class="lq" href="${esc(f.facture)}" target="_blank" rel="noopener">${tr('Voir')}</a>`:''}</span>`).join(''):tr('Aucune pour l\'instant')}
  catch(e){console.error(e);$('a4').textContent=tr('Impossible de les afficher. Réessaie plus tard.')}}
 
+// Retour de la carte : la confirmation de Stripe peut arriver un peu après le client. On relit le compte pendant 20 secondes.
+async function paye(n){for(let i=0;!n?.acces&&i<10;i++){$('charge').textContent=tr('On ouvre ton jeu…');await new Promise(r=>setTimeout(r,2000));n=await wcCompte().catch(()=>null)}return n?.acces?n:null}
+// Toujours rien : ne pas renvoyer vers les formules, le client paierait deux fois.
+const tard=()=>{$('charge').innerHTML=`${tr('Ton jeu met plus de temps que prévu à s\'ouvrir. Ne paie pas une deuxième fois : réessaie dans une minute.')} <button class="lk" onclick="location.reload()">${tr('Réessayer')}</button>`};
+
 async function demarrer(j){jeu=j;branche();wcLangue.quand(()=>{if(c)dessine()});
  // Garde la langue choisie dans le compte, pour les emails. Un échec ne gêne pas le joueur.
  document.addEventListener('wc-langue',()=>{if(c)wcAbonnement('langue').catch(()=>{})});
  try{const[n,t]=await Promise.all([wcCompte(),wcTarifs().catch(()=>[])]);if(!n)return dehors();
-  T=Object.fromEntries(t.map(x=>[x.pack,x]));wcLangue.compte(n.langue);c=n;dessine();
+  T=Object.fromEntries(t.map(x=>[x.pack,x]));wcLangue.compte(n.langue);
+  const u=new URL(location.href);
+  if(u.searchParams.get('abonnement')==='ok'){const vu=await paye(n);u.searchParams.delete('abonnement');history.replaceState(null,'',u);if(!vu)return tard();c=vu}else c=n;
+  dessine();
   if(location.hash==='#abonnement'){history.replaceState(null,'',location.pathname+location.search);abonnement()}
   // L'accès peut se fermer pendant que la page reste ouverte.
   setInterval(()=>{if(!occupe&&!document.querySelector('dialog[open]'))lis().catch(()=>{})},6e5)}

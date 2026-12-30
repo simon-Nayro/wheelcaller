@@ -61,7 +61,8 @@ const WC_EN={
 "Fermer":"Close",
 // --- Inscription et connexion
 "Revenir à l'accueil":"Back to home",
-"Un instant…":"One moment…",
+"Un instant…":"One moment…","On ouvre ton jeu…":"Opening your game…",
+"Ton jeu met plus de temps que prévu à s'ouvrir. Ne paie pas une deuxième fois : réessaie dans une minute.":"Your game is taking longer than expected to open. Do not pay a second time: try again in a minute.",
 "Étape {0} sur 3":"Step {0} of 3",
 "Crée ton compte":"Create your account",
 "7 jours gratuits avec tout ouvert.":"7 days free with everything unlocked.",
