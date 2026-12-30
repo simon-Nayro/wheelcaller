@@ -148,6 +148,9 @@ export async function paiement(p: Obj, pack: unknown, code: unknown, retour: str
   if (VIVANT.includes(p.statut)) throw new Refus("deja_abonne");
   const t = await tarif(pack);
   const essai = !p.essai_utilise;
+  // Un seul cadeau à la fois (Simon, 30/12/2026) : avec le mois offert, ni premier mois réduit ni code promo.
+  const offre = essai && jours > ESSAI_JOURS;
+  if (offre && code) throw new Refus("code_avec_offre");
   let promo: Obj | null = null;
   if (code) {
     promo = await rpc("promo_valide", { p_code: String(code), p_user: p.id });
@@ -166,15 +169,16 @@ export async function paiement(p: Obj, pack: unknown, code: unknown, retour: str
   }
 
   const m = "subscription_data[metadata]";
-  const remise = essai && t.premier_mois;
+  const remise = essai && !offre && t.premier_mois;
   const s = await stripe("POST", "checkout/sessions", {
     mode: "subscription", customer: client, client_reference_id: p.id, locale: "fr",
     "payment_method_types[0]": "card", payment_method_collection: "always",
     "line_items[0][price]": await prix(t), "line_items[0][quantity]": 1,
     [`${m}[wc_user]`]: p.id,
-    ...(essai ? { "subscription_data[trial_period_days]": jours, [`${m}[wc_essai]`]: 1 } : {}),
+    ...(essai ? { "subscription_data[trial_period_days]": jours } : {}),
+    ...(remise ? { [`${m}[wc_prix_reduit]`]: 1 } : {}),
     // Offre du jour : la page de carte se ferme après 31 minutes (le minimum de Stripe est 30).
-    ...(essai && jours > ESSAI_JOURS ? { expires_at: Math.floor(Date.now() / 1000) + 1860 } : {}),
+    ...(offre ? { expires_at: Math.floor(Date.now() / 1000) + 1860 } : {}),
     ...(promo ? { [`${m}[wc_promo]`]: promo.code, [`${m}[wc_promo_reduction]`]: promo.reduction, [`${m}[wc_promo_mois]`]: promo.mois } : {}),
     // Pendant l'essai, les réductions sont posées par stripe-webhook (sinon la facture à 0 € les consommerait).
     ...(promo && !essai ? { "discounts[0][coupon]": await couponPromo(promo.reduction, promo.mois), [`${m}[wc_promo_ok]`]: 1 } : {}),

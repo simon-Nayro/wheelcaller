@@ -29,7 +29,7 @@ async function bienvenue(user: string, s: Obj, pack: string) {
   const m = await sb(`/auth/v1/admin/users/${user}`, "PUT", {
     user_metadata: {
       wc_formule: t.nom, wc_essai_fin: essai ? jour(s.trial_end) : "",
-      wc_premier: euros(essai && t.premier_mois ? t.premier_mois : t.prix), wc_prix: euros(t.prix),
+      wc_premier: euros(essai && s.metadata.wc_prix_reduit && t.premier_mois ? t.premier_mois : t.prix), wc_prix: euros(t.prix),
     },
   });
   if (!m.ok) throw new Error(`données email ${m.status}`);
@@ -67,7 +67,7 @@ async function traite(type: string, o: Obj, avant: Obj) {
   }
 
   if (type === "checkout.session.completed") {
-    if (s.status === "trialing" && m.wc_essai && !m.wc_remise) {
+    if (s.status === "trialing" && m.wc_prix_reduit && !m.wc_remise) {
       const t = await tarif(a.pack);
       if (t.premier_mois) {
         await stripe("POST", `subscriptions/${id}`, { "discounts[0][coupon]": await couponPremierMois(t), "metadata[wc_remise]": 1 }, `remise-${id}`);

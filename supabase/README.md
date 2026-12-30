@@ -32,7 +32,7 @@ Inscription : étape 1 `wcCommencer({email, password, majeur, relance})`, étape
 Sans elle, aucune relance ne part (règle CNIL : créer un compte ne vaut pas accord).
 
 Lien de relance, sur `index.html` :
-- `wcJeton('reprise')` non vide : `wcReprise(jeton)` donne `email`, `pack`, `essai_jours`, `offre_fin` (minuit, heure de Paris ; vide sans offre ou une fois l'offre finie : l'essai repasse alors à 7 jours) ; afficher directement l'étape 2 avec la durée
+- `wcJeton('reprise')` non vide : `wcReprise(jeton)` donne `email`, `pack`, `essai_jours`, `offre_fin` (minuit, heure de Paris ; vide sans offre ou une fois l'offre finie : l'essai repasse alors à 7 jours), `prix_reduit` (`false` avec le mois offert : premier paiement au prix normal, et pas de code promo) ; afficher directement l'étape 2 avec la durée
   d'essai reçue, la **date et le montant du premier paiement** (promis dans l'email) et un champ « Choisis ton mot de passe », puis `wcReprendre({jeton, password, pack, code})` -> `{url}`.
   Si la réponse contient `connecter`, l'email est déjà validé : connexion, puis `wcAbonnement('demarrer', {pack, code, jeton})`.
 - `wcJeton('stop-relances')` non vide : un bouton « Ne plus recevoir ces emails », puis `wcStopRelances(jeton)`.
