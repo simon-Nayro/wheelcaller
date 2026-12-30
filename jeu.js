@@ -189,7 +189,8 @@ function garde(){if(cle)try{localStorage.setItem(cle,JSON.stringify({...(s.real|
 // Un nouveau jour ouvre une nouvelle partie : le compteur et la progression repartent de zéro.
 function nouvelle(){const j=new Date().toDateString();if(s.jour===j||Date.now()-s.vu<36e5)return;s.jour=j;s.ses=s.step=s.wins=s.on=0}
 function ouvrir(c){
- niveau=NIVEAUX.includes(c.niveau)?c.niveau:'elite';
+ // Tout est ouvert jusqu'à la date de fin d'essai, quelle que soit la formule, même si le paiement a déjà démarré.
+ niveau=Date.parse(c.essai_fin)>Date.now()?'elite':NIVEAUX.includes(c.niveau)?c.niveau:'elite';
  if(!cle){cle='wc_partie_'+c.id;try{const g=JSON.parse(localStorage.getItem(cle))||{};if(g.v!==2&&g.cov===60)g.cov=20;s={...NEUF,...g,v:2,non:Array.isArray(g.non)?g.non:[],real:null}}catch{s={...NEUF}}
   if(s.sh==='on')s.sh='stop';s.perdu=0;
   // Des tirages trop vieux ne disent plus rien de la table.
