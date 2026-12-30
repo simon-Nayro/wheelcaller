@@ -19,8 +19,10 @@ const form=(id,err,f)=>$(id).onsubmit=e=>{e.preventDefault();envoi($(id).querySe
 function montants(){const p=document.querySelector('[name=pl]:checked').value,t=T[p],d=new Date(Date.now()+I.jours*864e5),m=new Date(d.getFullYear(),d.getMonth()+1,1);
  m.setDate(Math.min(d.getDate(),new Date(m.getFullYear(),m.getMonth()+1,0).getDate()));
  $('lg').textContent=`Pendant ${I.jours} jours, tout est ouvert. Ensuite :`;
- $('d1').textContent=`Le ${fr(d)}`+(t.premier_mois?', premier mois à prix réduit':'');$('m1').textContent=eur(t.premier_mois||t.prix);
- $('d2').textContent=`À partir du ${fr(m)}`;
+ // Un seul cadeau à la fois : après un mois offert, pas de premier mois à prix réduit (Simon, 30/12/2026).
+ const red=I.jours<=7&&t.premier_mois;
+ $('d1').parentNode.hidden=!red;$('d1').textContent=`Le ${fr(d)}, premier mois à prix réduit`;$('m1').textContent=eur(red||t.prix);
+ $('d2').textContent=`À partir du ${fr(red?m:d)}`;
  const c=I.promo;$('m2').textContent=c?`${eur(Math.round(t.prix*(100-c.reduction)/100))} pendant ${c.mois} mois, puis ${eur(t.prix)} par mois`:eur(t.prix)+' par mois';
  $('d3').textContent=fr(d);return p}
 document.querySelectorAll('[name=pl]').forEach(x=>x.onchange=montants);
