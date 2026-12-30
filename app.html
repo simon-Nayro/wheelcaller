@@ -57,6 +57,7 @@ dialog{background:var(--ink);color:#16241b;border:0;border-radius:14px;padding:2
 #jeu{display:flex;flex-direction:column;gap:inherit;flex:1}#charge{margin:auto;color:var(--soft)}
 #ferme{margin:auto;max-width:560px;background:var(--card);border:2px solid var(--gold);border-radius:14px;padding:28px 32px}#ferme h2{font-size:40px}#ferme p{margin:0 0 18px;font-size:19px}#f4{min-height:24px;margin:14px 0 0!important}
 #menu a{display:block;padding:12px;font-weight:700;font-size:18px;color:#16241b;border-radius:8px}#menu a:hover{background:#16241b1a}.menu button:disabled{opacity:1;color:#5d675f;cursor:default;background:none}
+.lgx{display:flex;flex-wrap:wrap;justify-content:center;gap:0 24px;font-size:16px}.lgx a{color:var(--soft);text-underline-offset:3px;padding:6px 0}.lgx a:hover{color:var(--gold)}#bas{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 24px;line-height:1.1;margin-top:-3px}#bas>:only-child{margin:auto}.lgx{line-height:1.1}.lgx a{padding:0;font-size:14px}
 /* Fenêtres de wc-auth.js */
 .overlay{position:fixed;inset:0;background:#000a;display:grid;place-items:center;padding:16px}.modal{background:var(--ink);color:#16241b;border-radius:14px;padding:24px;width:min(480px,92vw)}.modal-title{font:400 32px/1.1 "Bebas Neue",Impact,sans-serif;margin-bottom:12px}.modal .fi{width:100%;height:46px;border:2px solid #16241b;border-radius:8px;background:#fff;color:#16241b;font:inherit;padding:0 12px}.modal .btn{min-height:48px;padding:0 28px;border-radius:10px;border:0;background:#16241b;color:var(--ink);font-weight:700}
 </style></head><body>
@@ -90,8 +91,8 @@ dialog{background:var(--ink);color:#16241b;border:0;border-radius:14px;padding:2
 <p id="warn"></p></section>
 </div>
 <footer><div><span id="sl">Ma partie</span><strong id="ses"></strong></div><button class="lk" id="add">Le robot a raté un tirage ?</button><div class="ex"><span>Voir un exemple :</span><button class="go" data-x="go">Joue</button><button class="wait" data-x="wait">Attends</button><button class="stop" data-x="stop">Stop</button></div></footer>
-</div><p id="demo">Aucun signal ne garantit un gain. La roulette est un jeu de hasard. 18+</p>
 </div>
+<div id="bas"><p id="demo">Aucun signal ne garantit un gain. La roulette est un jeu de hasard. 18+</p><nav class="lgx" aria-label="Textes légaux"><a href="mentions-legales.html" target="_blank" rel="noopener">Mentions légales</a><a href="conditions.html" target="_blank" rel="noopener">Conditions</a><a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></nav></div></div>
 <dialog id="dh"><h2>Comment ça marche ?</h2>
 <h3>Je partage mon écran</h3>
 <p>Je clique sur « Partager mon écran » et je choisis la fenêtre de ma table. Le robot lit chaque tirage tout seul, et j'arrête quand je veux. Je peux aussi saisir les tirages à la main.</p>
