@@ -41,9 +41,9 @@ dialog button{min-height:48px;margin-top:18px;padding:0 24px;border:0;border-rad
 @media(min-width:901px) and (max-width:1100px){.note{font-size:17px}}
 @media(max-width:900px){#app{padding:0 16px 16px}#hero{padding-top:16px}.pan{padding:20px 0 36px}ol{grid-template-columns:minmax(0,1fr);gap:36px}main{grid-template-columns:minmax(0,1fr);gap:32px}.logo .lg{width:44px;height:44px}.logo strong{font-size:25px;letter-spacing:2px}.logo span{font-size:10px;letter-spacing:1px}#login{padding:0 12px;font-size:16px}}
 @media(max-width:600px){.play{width:56px;height:56px}.cta{width:100%;padding:0 12px}}
-#sign{max-width:760px;margin:auto;padding:18px 24px 24px;min-height:100dvh;display:flex;flex-direction:column}#sign[hidden],#app[hidden],.et[hidden],#f2[hidden]{display:none}#f2{margin:8px 0}#rm{min-height:28px}
+#sign{max-width:1440px;margin:auto;padding:18px 40px 24px;min-height:100dvh;display:flex;flex-direction:column}#sign[hidden],#app[hidden],.et[hidden],#f2[hidden]{display:none}#f2{margin:8px 0}#rm{min-height:28px}
 .lk{background:none;border:0;padding:0;min-height:44px;text-decoration:underline;text-underline-offset:4px;font-weight:600}.lk:hover{color:var(--gold)}
-#pas{color:var(--gold);font-weight:600;margin:26px 0 4px}#sign h1{font-size:52px;margin:0 0 10px;outline:0}#sign .intro{margin-bottom:18px;text-wrap:pretty}.et{flex:1}
+#pas{color:var(--gold);font-weight:600;margin:26px 0 4px}#pas,.et{width:100%;max-width:760px;margin-left:auto;margin-right:auto}#sign h1{font-size:52px;margin:0 0 10px;outline:0}#sign .intro{margin-bottom:18px;text-wrap:pretty}.et{flex:none}#pas{margin-top:auto;padding-top:20px}.et{margin-bottom:auto;padding-bottom:20px}
 .fd{display:block;margin-bottom:16px;font-weight:600}.fd input{display:block;width:100%;height:54px;margin-top:6px;border:2px solid var(--gold);border-radius:10px;background:var(--card);color:var(--ink);font:600 19px Barlow,Arial,sans-serif;padding:0 16px}
 .ck{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer}.ck input,.pl input{width:24px;height:24px;margin:0;accent-color:var(--bright);flex:none}
 .av{border:2px solid var(--gold);border-radius:10px;padding:10px 16px;margin:8px 0 10px;font-size:17px}.av strong{color:var(--gold)}
@@ -53,8 +53,9 @@ fieldset{border:0;margin:0 0 14px;padding:0;display:grid;grid-template-columns:r
 #ech{margin:0 0 14px;background:var(--card);border-radius:12px;padding:6px 18px}#ech div{display:flex;justify-content:space-between;gap:16px;padding:7px 0}#ech div+div{border-top:1px solid var(--line)}#ech dd{margin:0;font-weight:700;text-align:right}#ech div:first-child{font-size:24px;font-weight:700;color:var(--bright)}
 .cb{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px}.cb .fd{margin-bottom:12px}.cb input{color:var(--soft);border-color:var(--line)}.ok{list-style:none;margin:0 0 26px;padding:0;display:block}.ok li{padding:12px 0;border-bottom:1px solid var(--line)}
 @media(max-width:600px){#sign{padding:16px}fieldset,.cb{grid-template-columns:minmax(0,1fr)}#sign h1{font-size:44px}}
-@media(max-height:760px) and (min-width:601px){#pas{margin-top:8px}#sign h1{font-size:44px;margin-bottom:4px}#sign .intro{margin-bottom:10px}#sign{padding-top:12px;padding-bottom:12px}}
-[hidden]{display:none!important}.cc{display:flex;gap:12px;align-items:end}.cc .fd{flex:1;margin:0}.cc .tog{min-height:54px}#cm{min-height:27px;font-weight:600}.ck small{color:var(--soft);font-weight:400}.cta:disabled{opacity:.6;cursor:default}#login{display:flex;align-items:center;color:inherit;text-decoration:none}
+@media(max-height:760px) and (min-width:601px){#pas{padding-top:6px}.et{padding-bottom:0}#sign h1{font-size:44px;margin-bottom:4px}#sign .intro{margin-bottom:10px}#sign{padding-top:12px;padding-bottom:12px}}
+@media(min-width:1200px) and (min-height:860px){#pas,.et{zoom:1.22;max-width:800px}}
+[hidden]{display:none!important}.cc{display:flex;gap:12px;align-items:end}.cc .fd{flex:1;margin:0}.cc .tog{min-height:54px}#cm:not(:empty){min-height:27px;margin-top:8px}#cm{font-weight:600}.ck small{color:var(--soft);font-weight:400}.cta:disabled{opacity:.6;cursor:default}#login{display:flex;align-items:center;color:inherit;text-decoration:none}
 /* Fenêtre « lien expiré » de wc-auth.js */
 .overlay{position:fixed;inset:0;background:#000a;display:grid;place-items:center;padding:16px}.modal{background:var(--ink);color:#16241b;border-radius:14px;padding:24px;width:min(480px,92vw)}.modal-title{font:400 32px/1.1 "Bebas Neue",Impact,sans-serif;margin-bottom:12px}.modal .btn{min-height:48px;padding:0 28px;border-radius:10px;border:0;background:#16241b;color:var(--ink);font-weight:700}
 </style></head><body><div id="app"><div id="hero">
