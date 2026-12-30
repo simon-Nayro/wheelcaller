@@ -165,7 +165,7 @@ export function couponPromo(reduction: number, mois: number, l: Langue) {
 }
 
 // Page de paiement Stripe. Essai une seule fois par compte ; ensuite le premier mois est payé tout de suite.
-export async function paiement(p: Obj, pack: unknown, code: unknown, retour: string, jours = ESSAI_JOURS): Promise<string> {
+export async function paiement(p: Obj, pack: unknown, code: unknown, retour: string, jours = ESSAI_JOURS, connecte = false): Promise<string> {
   if (VIVANT.includes(p.statut)) throw new Refus("deja_abonne");
   const t = await tarif(pack), l = langueDe(p);
   const essai = !p.essai_utilise;
@@ -210,8 +210,9 @@ export async function paiement(p: Obj, pack: unknown, code: unknown, retour: str
         : `Premier mois à ${euros(t.premier_mois, l)} au lieu de ${euros(t.prix, l)}` +
           (promo ? `, puis ${promo.reduction} % de réduction pendant ${promo.mois} mois.` : "."),
     } : {}),
-    success_url: `${retour}/index.html?inscription=ok`,
-    cancel_url: `${retour}/index.html?inscription=annulee`,
+    // Client déjà connecté (email validé) : retour direct au jeu, rien à confirmer.
+    success_url: connecte ? `${retour}/app.html?abonnement=ok` : `${retour}/index.html?inscription=ok`,
+    cancel_url: connecte ? `${retour}/app.html` : `${retour}/index.html?inscription=annulee`,
   });
   return s.url;
 }

@@ -29,7 +29,7 @@ export const handler = service(async (req, c: Obj) => {
   if (c.action === "demarrer") {
     await noteCgv(p, c.cgv_texte);
     const lien = await lienRelance(c.jeton);
-    return { url: await paiement(p, c.pack, c.code, site(req), lien?.user === p.id ? lien?.essai_jours : undefined) };
+    return { url: await paiement(p, c.pack, c.code, site(req), lien?.user === p.id ? lien?.essai_jours : undefined, true) };
   }
   // Avant le contrôle suivant : le droit de renoncer reste ouvert même si l'abonnement est déjà annulé.
   if (c.action === "renoncer") {
